@@ -1,0 +1,51 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  /** Puts the content under the heading, for what needs the whole width. */
+  wide?: boolean;
+}
+const { id, title, wide = false } = Astro.props;
+---
+
+<section id={id} aria-labelledby={`${id}-title`}>
+  <div class:list={["wrap", { wide }]}>
+    <div class="head">
+      <h2 id={`${id}-title`}>{title}</h2>
+      <slot name="intro" />
+    </div>
+    <div class="content"><slot /></div>
+  </div>
+</section>
+
+<style>
+  section {
+    padding-block: var(--space-xl);
+    scroll-margin-top: var(--space-l); /* what a link to the section leaves above its heading */
+  }
+  /* Between two sections there is one space, not two. */
+  section + section {
+    padding-top: 0;
+  }
+  .wrap {
+    display: grid;
+    gap: var(--space-m);
+  }
+  .head {
+    display: grid;
+    gap: var(--space-s);
+    align-content: start;
+  }
+  .content {
+    min-width: 0;
+  }
+  @media (min-width: 60rem) {
+    .wrap:not(.wide) {
+      grid-template-columns: 22rem minmax(0, 1fr);
+      column-gap: var(--space-xl);
+    }
+    .wide {
+      gap: var(--space-l);
+    }
+  }
+</style>

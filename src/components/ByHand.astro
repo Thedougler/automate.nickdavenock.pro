@@ -1,0 +1,35 @@
+---
+import Section from "./Section.astro";
+
+const jobs = [
+  "Typing the same order into two places",
+  "Reminding customers about appointments",
+  "Chasing unpaid invoices",
+  "Following up on quotes",
+  "Answering the same question all day",
+];
+---
+
+<Section id="by-hand" title="Do you still do this by hand?">
+  {/* Safari takes a list without markers for no list, unless it has the role. */}
+  <ul class="title" role="list">
+    {jobs.map((job) => <li>{job}</li>)}
+  </ul>
+</Section>
+
+<style>
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding-block: var(--space-s);
+    border-top: 1px solid var(--line);
+    text-wrap: balance;
+  }
+  li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+</style>

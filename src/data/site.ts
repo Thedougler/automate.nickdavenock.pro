@@ -1,0 +1,52 @@
+// The site facts: what the page, its metadata and the tests say about Nick's offer, each defined once. PRODUCT.md has the
+// facts Nick confirmed; nothing else goes here. tests/unit/facts.test.ts fails when another file repeats the rate, a town or
+// the email address.
+export const rate = "$95 an hour";
+export const towns = ["Courtenay", "Comox", "Cumberland"];
+export const email = "automate@nickdavenock.pro";
+
+// "A, B and C": British English has no comma before "and".
+export const townList = new Intl.ListFormat("en-GB").format(towns);
+// "A, B or C".
+const eitherTown = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(towns);
+
+// The offer in one sentence, for the first screen and for search results.
+export const offer = `I help small businesses in ${townList} get repetitive jobs to look after themselves.`;
+
+// Jobs with Nick's answer to each. They show how he thinks, and none describes a client.
+export const examples = [
+  {
+    job: "Remind customers about appointments",
+    answer: "Turn on what you have",
+    why: "Many booking tools already do it",
+  },
+  {
+    job: "Copy web orders into the accounts",
+    answer: "Ordinary software, no AI",
+    why: "The fields are the same every time",
+  },
+  { job: "Switch off the lights and signs at closing", answer: "A timer", why: "No software to break" },
+  { job: "Answer customer emails", answer: "AI can draft, you still check", why: "That's help, not automation" },
+  {
+    job: "Price custom work from photos",
+    answer: "Keep doing it yourself",
+    why: "One bad quote can wipe out the savings",
+  },
+];
+
+// What happens from the free visit on, in order.
+export const steps = [
+  {
+    title: "A free visit",
+    text: `I come to you in ${eitherTown}, or we talk by phone. We go through up to three jobs.`,
+  },
+  {
+    title: "A written answer",
+    text: "One page: the cheapest thing that will work and last, what to leave alone, and why. It's yours, whoever you hire.",
+  },
+  { title: "You choose", text: "I give you a written estimate with a cap before any paid work starts." },
+  {
+    title: "You own it, and forget it",
+    text: "It runs in your accounts and tells you if it ever stops. You get instructions your staff can follow.",
+  },
+];

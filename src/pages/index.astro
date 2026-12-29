@@ -1,0 +1,57 @@
+---
+import Base from "../layouts/Base.astro";
+import ByHand from "../components/ByHand.astro";
+import Contact from "../components/Contact.astro";
+import Examples from "../components/Examples.astro";
+import Hero from "../components/Hero.astro";
+import Section from "../components/Section.astro";
+import Steps from "../components/Steps.astro";
+import { offer, rate, townList } from "../data/site";
+---
+
+<Base title={`Automation for small businesses in ${townList}`} description={offer}>
+  <main>
+    <Hero />
+    <ByHand />
+    <Examples />
+    <Steps />
+    <Section id="chatgpt" title="Already asked ChatGPT?">
+      <div class="prose">
+        <p>
+          It'll usually tell you yes. It won't always tell you when the result would be slow, unreliable or dearer than
+          doing it by hand. I will, and I'll tell you what would work instead.
+        </p>
+      </div>
+    </Section>
+    <Section id="cost" title="What it costs">
+      <div class="prose">
+        <p>The first visit and the written answer are free.</p>
+        <p>After that it's {rate}, up to the cap we agreed, with no travel charge in {townList}.</p>
+        <p>Anything you need to buy, you buy yourself, at cost.</p>
+      </div>
+    </Section>
+    <Section id="nick" title="Who you'd be working with">
+      <div class="prose">
+        <p>
+          I love solving problems more than anything else. Getting jobs to look after themselves is a skill I've honed
+          all my life.
+        </p>
+        <p>
+          I build and run my own automated systems, some of them with AI agents. I take a few clients at a time, part
+          time.
+        </p>
+      </div>
+    </Section>
+    <Contact />
+  </main>
+</Base>
+
+<style>
+  .prose {
+    display: grid;
+    gap: var(--space-s);
+    max-width: 52ch;
+    font-size: var(--step-1);
+    line-height: 1.5;
+  }
+</style>

@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+# automate.nickdavenock.pro. Thedougler/image-builds on Forgejo builds it (docs/services/image-automation.md in homelab-ops):
+# the `smoke` stage is built first and nothing is pushed unless it passes; the pushed image is `final`.
+#
+#   build  runs the project's own `test` and `build` tasks, with the Node and Go that mise.toml pins: the site,
+#          precompressed, embedded in the server.
+#   final  distroless static plus one static binary, run as a non-root user. Renovate updates its digest.
+#   smoke  runs the binary's own smoke test (-smoke) inside the final image.
+
+FROM docker.io/library/buildpack-deps:trixie@sha256:9ee2912b56201d736f585ef31f2ded84cd003b072c500d771d754d02c7f66dcc AS build
+COPY --from=ghcr.io/jdx/mise:2026.12.21@sha256:8eef8038d0896623077a810dd6bfd9cf8056a7534f672d5569565f6ab3d3d9da /usr/local/bin/mise /usr/local/bin/mise
+# The disabled tools are for people and for the prose check.
+# Context7: /jdx/mise, "disable_tools"
+ENV CI=true MISE_YES=1 MISE_TRUSTED_CONFIG_PATHS=/src \
+    MISE_DISABLE_TOOLS=go:codeberg.org/romaintb/fgj,aqua:vale-cli/vale
+WORKDIR /src
+# The tools and packages are a layer of their own, rebuilt only when what pins them changes.
+COPY mise.toml mise.setup.toml package.json package-lock.json ./
+COPY .config/mise .config/mise
+COPY server/go.mod server/go.sum server/
+RUN mise run setup:deps
+COPY . .
+RUN mise run test && mise run build
+
+# Context7: /googlecontainertools/distroless, "static-debian13 nonroot tag contents"
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS final
+LABEL org.opencontainers.image.title="automate" \
+      org.opencontainers.image.description="Nick's site for small-business automation, automate.nickdavenock.pro" \
+      org.opencontainers.image.licenses="NONE"
+COPY --from=build /src/server/automate /automate
+USER 65532:65532
+EXPOSE 8080 9090
+ENTRYPOINT ["/automate"]
+
+FROM final AS smoke
+RUN ["/automate", "-smoke"]

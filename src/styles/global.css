@@ -1,0 +1,179 @@
+/* Tokens (DESIGN.md says how to use them), copied from hire.nickdavenock.pro. Blue is the page's one accent: the band at
+   the top, the main button, links and focus. Light by default, dark when the visitor's system is. */
+:root {
+  color-scheme: light dark;
+  --bg: #fcfcfd;
+  --line: #e1e3e7;
+  --ink: #121418;
+  --muted: #5a616c;
+  --field: #828994; /* a field's edge: at least 3:1 on --bg */
+  --danger: #c0362c;
+  --accent: #1c49b8;
+  --on-accent: #ffffff;
+  --navy: #14307a;
+
+  --font: "Mona Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* A modular scale (about 1.25) on a fluid base: 16px on phones to 18px on wide screens. */
+  --step--1: clamp(0.875rem, 0.86rem + 0.1vw, 0.9375rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --step-1: clamp(1.1875rem, 1.12rem + 0.35vw, 1.375rem);
+  --step-2: clamp(1.5rem, 1.38rem + 0.6vw, 1.875rem);
+  --step-3: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem);
+  --step-4: clamp(2.5rem, 1.8rem + 3.4vw, 4.75rem);
+
+  --space-xs: 0.5rem;
+  --space-s: clamp(0.75rem, 0.7rem + 0.25vw, 1rem);
+  --space-m: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem);
+  --space-l: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+  --space-xl: clamp(4rem, 3rem + 4vw, 7rem);
+
+  --wide: 68rem;
+  --radius: 10px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0e11;
+    --line: #262a30;
+    --ink: #eceef1;
+    --muted: #979ea9;
+    --field: #6b727d;
+    --danger: #ff8b7e;
+    --accent: #9db7ff;
+    --on-accent: #0c0e11;
+    --navy: #122a68;
+  }
+}
+
+/* The navy band. Its ground is dark in both modes, so it sets the tokens again for everything inside it. */
+.band {
+  --bg: var(--navy);
+  --ink: #ffffff;
+  --muted: #d3dcf5;
+  --line: #7f95d1;
+  --accent: #ffffff;
+  --on-accent: #14307a;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--step-0);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h2 {
+  font-size: var(--step-3);
+  letter-spacing: -0.03em;
+}
+h3,
+.title {
+  font-size: var(--step-2);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+p {
+  margin: 0;
+  text-wrap: pretty; /* keeps a paragraph from ending on a word of its own, where the browser can */
+}
+::selection {
+  background: color-mix(in oklab, var(--accent) 24%, transparent);
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+a:hover {
+  color: var(--accent);
+}
+/* A link that stands alone, not in a sentence, is at least 24px tall to press. */
+.tap {
+  display: inline-block;
+  padding-block: 0.3em;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--space-m), var(--wide));
+  margin-inline: auto;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 550 var(--step-0) / 1 var(--font);
+  padding: 0.8em 1.2em;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+}
+.button:hover {
+  color: var(--on-accent);
+  background: color-mix(in oklab, var(--accent) 86%, var(--bg));
+}
+.button:focus-visible {
+  border-radius: var(--radius);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition:
+      background-color 150ms,
+      transform 150ms var(--ease-out);
+  }
+  .button:active {
+    transform: translateY(1px);
+  }
+}
+
+/* A short page, such as the 404 page: one sentence and the way back. */
+.notice {
+  padding-block: 22vh;
+  display: grid;
+  gap: var(--space-m);
+  justify-items: start;
+}
+.notice h1 {
+  font-size: var(--step-3);
+  letter-spacing: -0.03em;
+}

@@ -1,0 +1,44 @@
+---
+import { steps } from "../data/site";
+import Section from "./Section.astro";
+---
+
+<Section id="how-it-works" title="How it works">
+  <ol role="list">
+    {steps.map(({ title, text }) => <li>
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </li>)}
+  </ol>
+</Section>
+
+<style>
+  ol {
+    display: grid;
+    gap: var(--space-l);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    column-gap: var(--space-s);
+    align-items: baseline;
+    counter-increment: step;
+  }
+  li::before {
+    content: counter(step);
+    color: var(--muted);
+    font-size: var(--step-2);
+    font-weight: 650;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+  p {
+    grid-column: 2;
+    max-width: 60ch;
+    margin-top: var(--space-xs);
+  }
+</style>

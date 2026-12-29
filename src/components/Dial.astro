@@ -1,0 +1,95 @@
+---
+// The dial of a plug-in timer: 96 pins, one for each quarter of an hour. Pushed in, a pin switches the socket on. This is
+// the "simple timer" of the text beside it, drawn as the real thing is. It says nothing of its own, so it is hidden from
+// screen readers.
+const PINS = 96;
+// How far from the centre a pin sits.
+const OUT = 178;
+const IN = 164;
+// Quarter hours since midnight. The pins are in from 06:30 to 09:00 and from 16:30 to 22:00.
+const spans = [
+  { from: 0, to: 26, pushedIn: false },
+  { from: 26, to: 36, pushedIn: true },
+  { from: 36, to: 66, pushedIn: false },
+  { from: 66, to: 88, pushedIn: true },
+  { from: 88, to: PINS, pushedIn: false },
+];
+
+const point = (r: number, turn: number) => {
+  const angle = (turn - 0.25) * 2 * Math.PI;
+  return `${(r * Math.cos(angle)).toFixed(2)} ${(r * Math.sin(angle)).toFixed(2)}`;
+};
+// No span is longer than half the dial, so each is the shorter arc between its ends.
+const arc = ({ from, to, pushedIn }: (typeof spans)[number]) => {
+  const r = pushedIn ? IN : OUT;
+  return `M${point(r, from / PINS)}A${r} ${r} 0 0 1 ${point(r, to / PINS)}`;
+};
+const hours = Array.from({ length: 12 }, (_, i) => (i + 1) * 2);
+---
+
+<svg class="dial" viewBox="-200 -200 400 400" aria-hidden="true">
+  <g class="face">
+    <!-- One dash for each pin. -->
+    {spans.map((s) => (
+      <path class:list={["pins", { "pushed-in": s.pushedIn }]} d={arc(s)} pathLength={(s.to - s.from) * 10} />
+    ))}
+    <circle class="rim" r="146" />
+    {hours.map((h) => {
+      const [x, y] = point(122, h / 24).split(" ");
+      return <text x={x} y={y}>
+        {h}
+      </text>;
+    })}
+  </g>
+  <circle class="rim" r="58" />
+  <!-- The arrow stays where it is, and the dial turns past it. -->
+  <path class="arrow" d="M0 -46L15 -18H5V40H-5V-18H-15Z" />
+</svg>
+
+<style>
+  .dial {
+    width: min(100%, 15rem);
+    height: auto;
+  }
+  .pins {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 24;
+    stroke-dasharray: 6.4 3.6;
+    stroke-dashoffset: -1.8;
+  }
+  .pins.pushed-in {
+    stroke: var(--ink);
+  }
+  .rim {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+  text {
+    fill: var(--muted);
+    font-size: 19px;
+    font-weight: 550;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .arrow {
+    fill: var(--ink);
+  }
+  /* The page's one motion: as the page opens, the dial clicks round the last two hours to where it stands. */
+  @media (prefers-reduced-motion: no-preference) {
+    .face {
+      animation: click-round 1.2s steps(8, end);
+    }
+  }
+  @keyframes click-round {
+    from {
+      transform: rotate(-30deg);
+    }
+  }
+  @media (min-width: 60rem) {
+    .dial {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,0 +1,102 @@
+---
+import { examples } from "../data/site";
+import Section from "./Section.astro";
+---
+
+<Section id="examples" title="Some jobs are worth automating. Some aren't." wide>
+  {/* The roles are what the elements mean already. On a phone the rows are stacked, and a browser may drop the meaning of a
+      table that isn't laid out as one. */}
+  <table role="table" aria-labelledby="examples-caption">
+    <caption id="examples-caption">
+      These are examples, not work I've done for clients.
+    </caption>
+    <thead role="rowgroup">
+      <tr role="row">
+        <th role="columnheader" scope="col">Job</th>
+        <th role="columnheader" scope="col">My answer</th>
+        <th role="columnheader" scope="col">Why</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {examples.map(({ job, answer, why }) => <tr role="row">
+        <th role="rowheader" scope="row">
+          {job}
+        </th>
+        <td role="cell" class="answer">
+          {answer}
+        </td>
+        <td role="cell">{why}</td>
+      </tr>)}
+    </tbody>
+  </table>
+</Section>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  caption {
+    padding-bottom: var(--space-m);
+    font-size: var(--step-1);
+    text-align: left;
+  }
+  th,
+  td {
+    padding: 0;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: baseline;
+  }
+  td,
+  thead th {
+    color: var(--muted);
+  }
+  tbody tr {
+    border-top: 1px solid var(--line);
+  }
+  .answer {
+    color: var(--ink);
+    font-size: var(--step-1);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  @media (max-width: 39.99rem) {
+    table,
+    caption,
+    tbody,
+    tr,
+    tbody th,
+    td {
+      display: block;
+    }
+    tbody tr {
+      padding-block: var(--space-m);
+    }
+    .answer {
+      margin-block: 0.15em 0.1em;
+    }
+    /* Seen by a screen reader alone: stacked, the job, the answer and the reason explain themselves. */
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (min-width: 40rem) {
+    thead th {
+      padding-bottom: var(--space-xs);
+      font-size: var(--step--1);
+    }
+    tbody :is(th, td) {
+      padding-block: var(--space-m);
+    }
+    :is(th, td):not(:last-child) {
+      padding-right: var(--space-m);
+      width: 34%;
+    }
+  }
+</style>

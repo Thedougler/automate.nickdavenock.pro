@@ -6,7 +6,7 @@ automate for them and what it costs, and they book a free first visit from it.
 It has worked when an owner sends a message from the form, sees that it was sent, and Nick's phone shows it.
 
 [Issue 1](https://git.nickdavenock.pro/Thedougler/automate/issues/1) is the specification. Its sub-issues are the pull requests that build the site, in order.
-There is no site code yet: [issue 3](https://git.nickdavenock.pro/Thedougler/automate/issues/3) adds the first screen.
+The first screen, the offer and the contact form are built. Nick's own systems come next.
 
 ## Work on it
 
@@ -20,14 +20,23 @@ mise trust && mise run setup
 
 | Command | Does |
 |---|---|
-| `mise run ci` | runs every check |
+| `mise run dev` | shows the page with hot reload |
+| `mise run build` | builds the site and `server/automate`, the server that has it inside |
+| `mise run test` | runs the unit tests |
+| `mise run e2e` | runs the browser tests against the server |
+| `mise run ci` | runs every check except the browser tests |
 | `mise run lint` | runs the checks that only read files |
 | `mise run fmt` | fixes the formatting |
 
-CI runs the same checks on every pull request.
+To see the site as visitors get it, run `server/automate` after a build and open <http://localhost:8080>.
+
+CI runs the checks on each pull request that changes more than text, and the browser tests when a file they read changes.
 
 ## Find your way
 
 - [`PRODUCT.md`](PRODUCT.md): the audience, the promise and the voice
+- [`DESIGN.md`](DESIGN.md): the look
+- [`docs/server.md`](docs/server.md): what the server answers, and how it is configured
+- [`docs/testing.md`](docs/testing.md): what each kind of test covers
 - [`GLOSSARY.md`](GLOSSARY.md): the project's words
 - [`AGENTS.md`](AGENTS.md): how the site is built, tested and delivered

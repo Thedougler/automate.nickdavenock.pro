@@ -1,0 +1,46 @@
+---
+// The server's answer to a message that wasn't sent, for a visitor without JavaScript. The built page is a template of
+// Go's html/template, which server/contact.go fills in. The server never serves it as it is.
+import ContactForm from "../components/ContactForm.astro";
+import { email } from "../data/site";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Your message wasn't sent" description="Your message wasn't sent.">
+  <main class="wrap">
+    <h1>Book a free visit</h1>
+    <div class="reason">
+      {/* It takes the focus: a screen reader doesn't reliably read an alert that is there when the page loads. */}
+      <p role="alert" tabindex="-1" autofocus>{"{{.Reason}}"}</p>
+      {"{{if .OfferEmail}}"}
+      <p>You can also email me at <a href={`mailto:${email}`}>{email}</a>.</p>
+      {"{{end}}"}
+    </div>
+    <ContactForm template />
+    <a class="tap" href="/">Go to the home page</a>
+  </main>
+</Base>
+
+<style>
+  main {
+    display: grid;
+    gap: var(--space-l);
+    justify-items: start;
+    padding-block: var(--space-l);
+  }
+  main > :global(form) {
+    width: 100%;
+  }
+  h1 {
+    font-size: var(--step-3);
+    letter-spacing: -0.03em;
+  }
+  .reason {
+    display: grid;
+    gap: var(--space-s);
+    font-size: var(--step-1);
+  }
+  [role="alert"] {
+    color: var(--danger);
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+import Dial from "./Dial.astro";
+import { offer, rate } from "../data/site";
+---
+
+<!-- The first screen, on the navy band. On a phone everything a visitor needs comes before the dial. -->
+<section class="hero band" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div>
+      <h1 id="hero-title">Never think about that job again</h1>
+      <p class="offer">
+        I'm Nick. {offer} Sometimes that takes software, sometimes a simple timer. Often it doesn't need AI.
+      </p>
+      <div class="action">
+        <a class="button" href="#contact">Book a free visit</a>
+        <p>Then {rate}, with a cap you agree first.</p>
+      </div>
+    </div>
+    <Dial />
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-block: clamp(2.5rem, 7vw, 6.5rem);
+  }
+  .wrap {
+    display: grid;
+    gap: var(--space-l);
+  }
+  h1 {
+    max-width: 11ch;
+    margin-left: -0.04em; /* lines the N's stem up with the text below */
+    font-size: var(--step-4);
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+  }
+  .offer {
+    max-width: 44ch;
+    margin-top: var(--space-m);
+    font-size: var(--step-1);
+    line-height: 1.5;
+  }
+  .action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-s) var(--space-m);
+    margin-top: var(--space-m);
+  }
+  .action p {
+    color: var(--muted);
+  }
+  @media (min-width: 60rem) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+      align-items: center;
+      column-gap: var(--space-xl);
+    }
+  }
+</style>

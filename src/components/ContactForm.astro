@@ -1,0 +1,166 @@
+---
+import { email } from "../data/site";
+
+interface Props {
+  /** For the page of a message that wasn't sent: Go's html/template fills in the values and problems (server/contact.go). */
+  template?: boolean;
+}
+const { template = false } = Astro.props;
+
+const value = (field: string) => (template ? `{{.Values.${field}}}` : "");
+const problem = (field: string) => (template ? `{{.Problems.${field}}}` : "");
+// The types know only "true" and "false", which is what the filled-in page has.
+const invalid = (field: string) =>
+  (template ? `{{if .Problems.${field}}}true{{else}}false{{end}}` : "false") as "true" | "false";
+const reach = [
+  { name: "phone", label: "Phone number", type: "tel" },
+  { name: "email", label: "Email address", type: "email" },
+] as const;
+---
+
+<form method="post" action="/api/contact" data-contact novalidate>
+  {/* The problem lines have no space in them when there is no problem, or :empty wouldn't hide them. */}
+  <div class="field">
+    <label for="c-name">Your name</label>
+    <input
+      id="c-name"
+      name="name"
+      autocomplete="name"
+      required
+      value={value("name")}
+      aria-invalid={invalid("name")}
+      aria-describedby="c-name-problem"
+    />
+    <p class="problem" id="c-name-problem" set:text={problem("name")} />
+  </div>
+  <fieldset>
+    <legend>How can I reach you? A phone number or an email address is enough.</legend>
+    {reach.map(({ name, label, type }) => <div class="field">
+      <label for={`c-${name}`}>{label}</label>
+      <input
+        id={`c-${name}`}
+        name={name}
+        type={type}
+        autocomplete={type}
+        value={value(name)}
+        aria-invalid={invalid(name)}
+        aria-describedby={`c-${name}-problem`}
+      />
+      <p class="problem" id={`c-${name}-problem`} set:text={problem(name)} />
+    </div>)}
+  </fieldset>
+  <div class="field">
+    {/* The browser drops a new line at the start, and so would drop the first of the visitor's. */}
+    <label for="c-job">Which job eats up your time?</label>
+    <textarea
+      id="c-job"
+      name="job"
+      rows="6"
+      required
+      aria-invalid={invalid("job")}
+      aria-describedby="c-job-problem"
+      set:text={template ? `\n${value("job")}` : ""}
+    />
+    <p class="problem" id="c-job-problem" set:text={problem("job")} />
+  </div>
+  <div class="trap" aria-hidden="true">
+    <label for="c-website">Leave this empty</label>
+    <input id="c-website" name="website" tabindex="-1" autocomplete="off" />
+  </div>
+  <div class="submit">
+    <button class="button" type="submit">Send message</button>
+    {!template && <div>
+      <p role="status" data-status />
+      <p data-other-way hidden>You can also email me at <a href={`mailto:${email}`}>{email}</a>.</p>
+    </div>}
+  </div>
+  <p class="note">Your message goes to my phone. This site doesn't keep a copy.</p>
+</form>
+
+<style>
+  form {
+    display: grid;
+    gap: var(--space-m);
+    max-width: 44rem;
+  }
+  .field {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: start;
+  }
+  fieldset {
+    display: grid;
+    gap: var(--space-s) var(--space-m);
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: var(--space-s);
+    color: var(--muted);
+  }
+  @media (min-width: 40rem) {
+    fieldset {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  label {
+    font-weight: 550;
+  }
+  input,
+  textarea {
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--field);
+    border-radius: var(--radius);
+    padding: 0.75em 0.9em;
+    width: 100%;
+    min-width: 0;
+  }
+  :is(input, textarea):hover {
+    border-color: var(--ink);
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    outline-offset: -1px;
+    border-radius: var(--radius);
+  }
+  textarea {
+    display: block;
+    resize: vertical;
+    min-height: 9rem;
+  }
+  :is(input, textarea)[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  .problem,
+  .note {
+    font-size: var(--step--1);
+  }
+  .problem,
+  [data-failed] {
+    color: var(--danger);
+  }
+  .problem:empty {
+    display: none;
+  }
+  .note {
+    color: var(--muted);
+  }
+  .trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .submit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-s) var(--space-m);
+  }
+</style>
