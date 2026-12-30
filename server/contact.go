@@ -28,9 +28,10 @@ import (
 // phone. The visitor reads that it was sent only once the relay has accepted it. What they typed goes to the relay and
 // back to them, never to the log.
 
-// What the visitor reads. A bot caught by the honeypot gets contactSent too, so it can't tell that it was caught.
+// What the visitor reads. A bot caught by the honeypot gets contactSent too, so it can't tell that it was caught. The page
+// adds to contactSent when Nick answers, which only src/data/site.ts says.
 const (
-	contactSent       = "Thanks, your message is on its way. I'll call or email you back."
+	contactSent       = "Thanks, your message is on its way."
 	contactFailed     = "Your message didn't send. Please try again in a few minutes."
 	contactTooFast    = "Give the form a moment, then send your message again."
 	contactTooMany    = "That's a lot of messages in a short time. Please try again later."

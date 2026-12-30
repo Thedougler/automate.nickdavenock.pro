@@ -30,7 +30,8 @@ export function validate(message: Record<Field, string>): Problems {
   return problems;
 }
 
-export function initContact(form: HTMLFormElement): void {
+/** `replyNote` is the sentence beside the form that says when Nick answers. */
+export function initContact(form: HTMLFormElement, replyNote: HTMLElement): void {
   const part = <E extends HTMLElement>(selector: string) => form.querySelector<E>(selector)!;
   const control = (field: Field) => part<HTMLInputElement | HTMLTextAreaElement>(`[name="${field}"]`);
   const status = part("[data-status]");
@@ -43,6 +44,9 @@ export function initContact(form: HTMLFormElement): void {
     status.textContent = text;
     status.toggleAttribute("data-failed", failed);
     otherWay.hidden = !offerEmail;
+    // Nobody answers a message that wasn't sent, so the note stays away until one is. It keeps its space, so that the form
+    // doesn't jump.
+    if (failed) replyNote.style.visibility = "hidden";
   };
   const read = () => Object.fromEntries(FIELDS.map((field) => [field, control(field).value])) as Record<Field, string>;
   const isMarked = (field: Field) => control(field).getAttribute("aria-invalid") === "true";
@@ -91,7 +95,8 @@ export function initContact(form: HTMLFormElement): void {
       if (response.ok && answer.message) {
         form.reset();
         started = Date.now();
-        say(answer.message);
+        replyNote.style.visibility = "";
+        say(`${answer.message} ${replyNote.textContent}`);
       } else {
         show(answer.problems ?? {});
         say(

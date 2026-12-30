@@ -1,17 +1,21 @@
 ---
-import { email } from "../data/site";
+import { email, reply } from "../data/site";
 import ContactForm from "./ContactForm.astro";
 import Section from "./Section.astro";
 ---
 
 <Section id="contact" title="Book a free visit">
   <p slot="intro">Send me a message here, or email me at <a class="tap" href={`mailto:${email}`}>{email}</a></p>
+  <p slot="intro" data-reply>{reply}</p>
   <ContactForm />
 </Section>
 
 <script>
   import { initContact } from "../scripts/contact";
-  initContact(document.querySelector<HTMLFormElement>("[data-contact]")!);
+  initContact(
+    document.querySelector<HTMLFormElement>("[data-contact]")!,
+    document.querySelector<HTMLElement>("[data-reply]")!,
+  );
 </script>
 
 <style>

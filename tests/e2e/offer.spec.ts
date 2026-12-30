@@ -1,5 +1,5 @@
-// The sections between the first screen and the form. The copy is that of issue 5, and of issue 16 for
-// Nick's own systems.
+// The sections between the first screen and the form. The copy is that of issue 5, of issue 16 for Nick's own systems, and
+// of issue 17 for what doing nothing costs and who looks after the work.
 import { expect, test } from "@playwright/test";
 import { email, rate, towns } from "../../src/data/site";
 
@@ -40,6 +40,10 @@ const TABLES = [
   },
 ];
 
+const RESPONSIBILITY =
+  "I stand by my work. If something I set up breaks because I got it wrong, I fix it free. I'm not responsible for work " +
+  "somebody else does, even if I recommended it.";
+
 const SECTIONS: [heading: string, copy: string[]][] = [
   [
     "Do you still do this by hand?",
@@ -49,6 +53,8 @@ const SECTIONS: [heading: string, copy: string[]][] = [
       "Chasing unpaid invoices",
       "Following up on quotes",
       "Answering the same question all day",
+      "A job that takes 15 minutes every working day takes 65 hours a year.",
+      "15 minutes × 5 days a week × 52 weeks = 65 hours",
     ],
   ],
   [
@@ -88,6 +94,7 @@ const SECTIONS: [heading: string, copy: string[]][] = [
       "The first visit and the written answer are free.",
       `After that it's ${rate}, up to the cap we agreed, with no travel charge in ${courtenay}, ${comox} and ${cumberland}.`,
       "Anything you need to buy, you buy yourself, at cost.",
+      RESPONSIBILITY,
     ],
   ],
   [
@@ -120,6 +127,15 @@ test.describe("without JavaScript", () => {
       }
     }
   });
+});
+
+test("only the hourly rate has a price: no typical total and no range", async ({ page }) => {
+  await page.goto("/");
+  const lines = (await page.locator("body").innerText()).split("\n").filter((line) => line.includes("$"));
+  expect(lines).toEqual([
+    `Then ${rate}, with a cap you agree first.`,
+    `After that it's ${rate}, up to the cap we agreed, with no travel charge in ${courtenay}, ${comox} and ${cumberland}.`,
+  ]);
 });
 
 // 320 pixels is also a window of 1280 at a zoom of 400%.
@@ -196,7 +212,7 @@ test("with the keyboard alone, the action leads past the offer to the form", asy
 
 for (const [heading, precedingText] of [
   ["Jobs I never think about any more", "Spot a cat at the food dish"],
-  ["What it costs", "Anything you need to buy, you buy yourself, at cost."],
+  ["What it costs", RESPONSIBILITY],
 ]) {
   test(`an owner can book right after "${heading}"`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

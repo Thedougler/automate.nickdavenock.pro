@@ -15,6 +15,11 @@ const jobs = [
   <ul class="title" role="list">
     {jobs.map((job) => <li>{job}</li>)}
   </ul>
+  {/* The sum shows that this is arithmetic, not a result Nick got for someone. */}
+  <div class="cost">
+    <p>A job that takes 15 minutes every working day takes 65 hours a year.</p>
+    <p class="sum">15 minutes × 5 days a week × 52 weeks =&nbsp;65&nbsp;hours</p>
+  </div>
 </Section>
 
 <style>
@@ -31,5 +36,16 @@ const jobs = [
   li:first-child {
     border-top: 0;
     padding-top: 0;
+  }
+  .cost {
+    display: grid;
+    gap: var(--space-xs);
+    max-width: 52ch;
+    margin-top: var(--space-m);
+    font-size: var(--step-1);
+  }
+  .sum {
+    color: var(--muted);
+    font-size: var(--step-0);
   }
 </style>

@@ -1,14 +1,18 @@
 // The site facts: what the page, its metadata and the tests say about Nick's offer, each defined once. PRODUCT.md has the
-// facts Nick confirmed; nothing else goes here. tests/unit/facts.test.ts fails when another file repeats the rate, a town or
-// the email address.
+// facts Nick confirmed; nothing else goes here. tests/unit/facts.test.ts fails when another file repeats the rate, a town,
+// the email address or the time to answer.
 export const rate = "$95 an hour";
 export const towns = ["Courtenay", "Comox", "Cumberland"];
 export const email = "automate@nickdavenock.pro";
+export const replyTime = "within one working day";
 
 // "A, B and C": British English has no comma before "and".
 export const townList = new Intl.ListFormat("en-GB").format(towns);
 // "A, B or C".
 const eitherTown = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(towns);
+
+// It suits a visitor who left only a phone number too.
+export const reply = `I'll get back to you ${replyTime}.`;
 
 // The offer in one sentence, for the first screen and for search results.
 export const offer = `I help small businesses in ${townList} get repetitive jobs to look after themselves.`;

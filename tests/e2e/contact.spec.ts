@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
-import { email } from "../../src/data/site";
+import { email, replyTime } from "../../src/data/site";
 import { expectAccessible, expectNoSidewaysScrolling } from "./checks";
 
-const SENT = "Thanks, your message is on its way. I'll call or email you back.";
+const REPLY = `I'll get back to you ${replyTime}.`;
+const SENT = `Thanks, your message is on its way. ${REPLY}`;
 const FAILED = "Your message didn't send. Please try again in a few minutes.";
 const FAILING_JOB = "Invoices, and simulate relay failure";
 
@@ -13,6 +14,8 @@ const mail = (page: Page) => page.getByLabel("Email address", { exact: true });
 const job = (page: Page) => page.getByLabel("Which job eats up your time?");
 const send = (page: Page) => page.getByRole("button", { name: "Send message" });
 const status = (page: Page) => page.getByRole("status");
+/** Every promise of an answer that a visitor can see, wherever it is on the page. */
+const promises = (page: Page) => page.getByText(replyTime).filter({ visible: true });
 
 /** Opens the page as a visitor of its own, since the server limits each one, who opened it a minute ago, since it takes a
  * form sent at once for a bot's. */
@@ -35,6 +38,13 @@ const post = (page: Page) =>
     page.waitForURL("**/api/contact"),
     page.evaluate(() => document.querySelector<HTMLFormElement>("[data-contact]")!.submit()),
   ]);
+
+test("the visitor reads beside the form when Nick answers", async ({ page }) => {
+  await open(page);
+  const contact = page.getByRole("region", { name: "Book a free visit" });
+  await expect(contact.getByText(REPLY, { exact: true })).toBeVisible();
+  await expect(promises(page)).toHaveCount(1);
+});
 
 test("a visitor sends a message with the keyboard alone, and leaves only a phone number", async ({ page }) => {
   await open(page);
@@ -107,12 +117,33 @@ for (const [failure, said] of [
     await fill(page, FAILING_JOB);
     await send(page).click();
     await expect(status(page)).toHaveText(said);
+    await expect(promises(page)).toHaveCount(0);
     await expect(page.getByText("You can also email me at").getByRole("link", { name: email })).toBeVisible();
     await expect(name(page)).toHaveValue("Ada");
     await expect(phone(page)).toHaveValue("(250) 555-0123");
     await expect(job(page)).toHaveValue(FAILING_JOB);
   });
 }
+
+test("after a failure, nothing promises an answer until a second try is sent", async ({ page }) => {
+  const { promise: accepted, resolve: accept } = Promise.withResolvers<void>();
+  await page.route("/api/contact", (route) => route.abort());
+  await open(page);
+  await fill(page);
+  await send(page).click();
+  await expect(promises(page)).toHaveCount(0);
+  await page.unroute("/api/contact");
+  await page.route("/api/contact", async (route) => {
+    await accepted;
+    await route.fulfill({ json: { message: "Thanks, your message is on its way." } });
+  });
+  await send(page).click();
+  await expect(status(page)).toHaveText("Sending…");
+  await expect(promises(page)).toHaveCount(0);
+  accept();
+  await expect(status(page)).toHaveText(SENT);
+  await expect(promises(page)).toHaveCount(2); // beside the form, and in the confirmation
+});
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -140,6 +171,7 @@ test.describe("without JavaScript", () => {
     await phone(page).fill("250-555-0123");
     await send(page).click();
     await expect(page.getByRole("alert")).toHaveText(FAILED);
+    await expect(promises(page)).toHaveCount(0);
     await expect(page.getByRole("link", { name: email })).toBeVisible();
     await expect(name(page)).toHaveValue("Ada");
     await expect(job(page)).toHaveValue(FAILING_JOB);
