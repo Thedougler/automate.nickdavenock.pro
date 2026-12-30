@@ -1,0 +1,16 @@
+---
+import { ownSystems } from "../data/site";
+import BookAction from "./BookAction.astro";
+import JobTable from "./JobTable.astro";
+import Section from "./Section.astro";
+---
+
+<Section id="own-systems" title="Jobs I never think about any more" wide>
+  <JobTable
+    id="own-systems"
+    caption="These are my own systems, not work I've done for clients."
+    columns={[{ heading: "Job", main: true }, { heading: "What I set up" }, { heading: "AI?", labelled: true }]}
+    rows={ownSystems.map(({ job, setUp, ai }) => [job, setUp, ai ? "Yes" : "No"])}
+  />
+  <BookAction note="I take a few clients at a time." />
+</Section>

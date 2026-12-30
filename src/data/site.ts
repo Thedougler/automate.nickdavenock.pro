@@ -34,6 +34,28 @@ export const examples = [
   },
 ];
 
+// Nick's own systems, as proof of what he can do. He chose these five and their order. PRODUCT.md, "Own systems", has the
+// limit of each claim.
+export const ownSystems = [
+  { job: "Get your message to me", setUp: "The form on this page reaches my phone", ai: false },
+  {
+    job: "Restart a frozen server",
+    setUp: "Most of mine restart themselves. If one stays down, its work moves to another",
+    ai: false,
+  },
+  {
+    job: "Undo a bad update",
+    setUp: "Where an app allows it, a new version is tried first. If it fails, the old one stays",
+    ai: false,
+  },
+  { job: "Write and test software", setUp: "AI agents do the work. Fixed rules decide what ships", ai: true },
+  {
+    job: "Spot a cat at the food dish",
+    setUp: "A camera recognises the cat, saves a clip, and the house can comment on it aloud",
+    ai: true,
+  },
+];
+
 // What happens from the free visit on, in order.
 export const steps = [
   {

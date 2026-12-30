@@ -1,4 +1,5 @@
 ---
+import BookAction from "./BookAction.astro";
 import Dial from "./Dial.astro";
 import { offer, rate } from "../data/site";
 ---
@@ -11,10 +12,7 @@ import { offer, rate } from "../data/site";
       <p class="offer">
         I'm Nick. {offer} Sometimes that takes software, sometimes a simple timer. Often it doesn't need AI.
       </p>
-      <div class="action">
-        <a class="button" href="#contact">Book a free visit</a>
-        <p>Then {rate}, with a cap you agree first.</p>
-      </div>
+      <BookAction note={`Then ${rate}, with a cap you agree first.`} />
     </div>
     <Dial />
   </div>
@@ -40,16 +38,6 @@ import { offer, rate } from "../data/site";
     margin-top: var(--space-m);
     font-size: var(--step-1);
     line-height: 1.5;
-  }
-  .action {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-s) var(--space-m);
-    margin-top: var(--space-m);
-  }
-  .action p {
-    color: var(--muted);
   }
   @media (min-width: 60rem) {
     .wrap {

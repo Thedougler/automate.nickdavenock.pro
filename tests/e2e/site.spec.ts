@@ -4,7 +4,10 @@ import { expectAccessible, expectNoSidewaysScrolling } from "./checks";
 
 const PAGES = ["/", "/sent/", "/no-such-page"];
 
-const action = (page: Page) => page.getByRole("link", { name: "Book a free visit" });
+const action = (page: Page) =>
+  page
+    .getByRole("region", { name: "Never think about that job again" })
+    .getByRole("link", { name: "Book a free visit" });
 
 test("the first screen says what Nick does, where and what it costs, with no error in the browser", async ({
   page,

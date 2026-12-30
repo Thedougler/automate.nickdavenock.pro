@@ -1,9 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
+import BookAction from "../components/BookAction.astro";
 import ByHand from "../components/ByHand.astro";
 import Contact from "../components/Contact.astro";
 import Examples from "../components/Examples.astro";
 import Hero from "../components/Hero.astro";
+import OwnSystems from "../components/OwnSystems.astro";
 import Section from "../components/Section.astro";
 import Steps from "../components/Steps.astro";
 import { offer, rate, townList } from "../data/site";
@@ -14,6 +16,7 @@ import { offer, rate, townList } from "../data/site";
     <Hero />
     <ByHand />
     <Examples />
+    <OwnSystems />
     <Steps />
     <Section id="chatgpt" title="Already asked ChatGPT?">
       <div class="prose">
@@ -29,6 +32,7 @@ import { offer, rate, townList } from "../data/site";
         <p>After that it's {rate}, up to the cap we agreed, with no travel charge in {townList}.</p>
         <p>Anything you need to buy, you buy yourself, at cost.</p>
       </div>
+      <BookAction />
     </Section>
     <Section id="nick" title="Who you'd be working with">
       <div class="prose">

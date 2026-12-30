@@ -1,4 +1,5 @@
-// The sections between the first screen and the form. The copy is the approved copy of issue 5.
+// The sections between the first screen and the form. The copy is that of issue 5, and of issue 16 for
+// Nick's own systems.
 import { expect, test } from "@playwright/test";
 import { email, rate, towns } from "../../src/data/site";
 
@@ -10,6 +11,33 @@ const EXAMPLES = [
   ["Switch off the lights and signs at closing", "A timer", "No software to break"],
   ["Answer customer emails", "AI can draft, you still check", "That's help, not automation"],
   ["Price custom work from photos", "Keep doing it yourself", "One bad quote can wipe out the savings"],
+];
+
+const OWN_SYSTEMS = [
+  ["Get your message to me", "The form on this page reaches my phone", "No"],
+  ["Restart a frozen server", "Most of mine restart themselves. If one stays down, its work moves to another", "No"],
+  ["Undo a bad update", "Where an app allows it, a new version is tried first. If it fails, the old one stays", "No"],
+  ["Write and test software", "AI agents do the work. Fixed rules decide what ships", "Yes"],
+  [
+    "Spot a cat at the food dish",
+    "A camera recognises the cat, saves a clip, and the house can comment on it aloud",
+    "Yes",
+  ],
+];
+
+const TABLES = [
+  {
+    rowLabel: "example",
+    caption: "These are examples, not work I've done for clients.",
+    columns: ["Job", "My answer", "Why"],
+    rows: EXAMPLES,
+  },
+  {
+    rowLabel: "own system",
+    caption: "These are my own systems, not work I've done for clients.",
+    columns: ["Job", "What I set up", "AI?"],
+    rows: OWN_SYSTEMS,
+  },
 ];
 
 const SECTIONS: [heading: string, copy: string[]][] = [
@@ -26,6 +54,13 @@ const SECTIONS: [heading: string, copy: string[]][] = [
   [
     "Some jobs are worth automating. Some aren't.",
     ["These are examples, not work I've done for clients.", ...EXAMPLES.flat()],
+  ],
+  [
+    "Jobs I never think about any more",
+    [
+      "These are my own systems, not work I've done for clients.",
+      ...OWN_SYSTEMS.flatMap(([job, setUp]) => [job, setUp]),
+    ],
   ],
   [
     "How it works",
@@ -89,27 +124,40 @@ test.describe("without JavaScript", () => {
 
 // 320 pixels is also a window of 1280 at a zoom of 400%.
 for (const width of [320, 700, 1280]) {
-  test(`at ${width} pixels each example ties Nick's answer to its job`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
-    const table = page.getByRole("table", { name: "These are examples, not work I've done for clients." });
-    await expect(table.getByRole("columnheader")).toHaveText(["Job", "My answer", "Why"]);
-    await expect(table.getByRole("rowheader")).toHaveText(EXAMPLES.map(([job]) => job));
-    for (const [job, answer, why] of EXAMPLES) {
-      const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: job, exact: true }) });
-      await expect(row.getByRole("cell")).toHaveText([answer, why]);
-      for (const cell of [row.getByRole("rowheader"), ...(await row.getByRole("cell").all())]) {
-        const { x, width: cellWidth } = (await cell.boundingBox())!;
-        expect(x).toBeGreaterThanOrEqual(0);
-        expect(x + cellWidth).toBeLessThanOrEqual(width);
-        // Not cut: all of the text is inside its cell.
-        expect(await cell.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  for (const { rowLabel, caption, columns, rows } of TABLES) {
+    test(`at ${width} pixels each ${rowLabel} ties its answers to its job`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const table = page.getByRole("table", { name: caption });
+      await expect(table.getByRole("columnheader")).toHaveText(columns);
+      await expect(table.getByRole("rowheader")).toHaveText(rows.map(([job]) => job));
+      for (const [job, ...answers] of rows) {
+        const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: job, exact: true }) });
+        const cells = await row.getByRole("cell").all();
+        expect(cells).toHaveLength(answers.length);
+        for (const [i, cell] of cells.entries()) await expect(cell).toHaveAccessibleName(answers[i]);
+        for (const cell of [row.getByRole("rowheader"), ...cells]) {
+          const { x, width: cellWidth } = (await cell.boundingBox())!;
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x + cellWidth).toBeLessThanOrEqual(width);
+          // Not cut: all of the text is inside its cell.
+          expect(await cell.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+        }
       }
-    }
-  });
+    });
+  }
 }
 
-test("a browser gives a screen reader the examples as a table, also where they are stacked", async ({ page }) => {
+test("where the rows are stacked, each own system shows what its yes or no answers", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  const table = page.getByRole("table", { name: "These are my own systems" });
+  const answers = table.getByRole("cell").filter({ has: page.getByText("AI?", { exact: true }) });
+  await expect(answers).toHaveText(OWN_SYSTEMS.map(([, , ai]) => `AI? ${ai}`));
+  for (const label of await answers.getByText("AI?", { exact: true }).all()) await expect(label).toBeVisible();
+});
+
+test("a browser gives a screen reader the tables as tables, also where their rows are stacked", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
   // The browser's own accessibility tree: a changed `display` can take a table's meaning away, which the locators above
@@ -124,10 +172,10 @@ test("a browser gives a screen reader the examples as a table, also where they a
     headings: count("columnheader"),
     cells: count("cell"),
   }).toEqual({
-    rows: EXAMPLES.length + 1,
-    jobs: EXAMPLES.length,
-    headings: 3,
-    cells: EXAMPLES.length * 2,
+    rows: EXAMPLES.length + OWN_SYSTEMS.length + 2,
+    jobs: EXAMPLES.length + OWN_SYSTEMS.length,
+    headings: 6,
+    cells: (EXAMPLES.length + OWN_SYSTEMS.length) * 2,
   });
 });
 
@@ -135,7 +183,7 @@ test("with the keyboard alone, the action leads past the offer to the form", asy
   await page.emulateMedia({ reducedMotion: "reduce" }); // the jump is at once, so where it ends can be measured
   await page.goto("/");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Book a free visit" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Book a free visit" }).first()).toBeFocused();
   await page.keyboard.press("Enter");
   const heading = page.getByRole("heading", { name: "Book a free visit" });
   await expect(heading).toBeInViewport({ ratio: 1 });
@@ -144,4 +192,33 @@ test("with the keyboard alone, the action leads past the offer to the form", asy
   await expect(page.getByRole("link", { name: email })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Your name")).toBeFocused();
+});
+
+for (const [heading, precedingText] of [
+  ["Jobs I never think about any more", "Spot a cat at the food dish"],
+  ["What it costs", "Anything you need to buy, you buy yourself, at cost."],
+]) {
+  test(`an owner can book right after "${heading}"`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const section = page.getByRole("region", { name: heading, exact: true });
+    const book = section.getByRole("link", { name: "Book a free visit" });
+    const above = section.getByText(precedingText, { exact: true });
+    expect((await book.boundingBox())!.y, "below what the section says").toBeGreaterThan(
+      (await above.boundingBox())!.y,
+    );
+    await book.click();
+    await expect(page.getByRole("heading", { name: "Book a free visit" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel("Your name")).toBeInViewport();
+  });
+}
+
+test("Nick's few clients at a time are named beside a way to book", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Jobs I never think about any more" });
+  const book = (await section.getByRole("link", { name: "Book a free visit" }).boundingBox())!;
+  const few = (await section.getByText("I take a few clients at a time.", { exact: true }).boundingBox())!;
+  const gap = few.y - (book.y + book.height);
+  expect(gap, "pixels from the button down to the sentence").toBeLessThan(40);
+  expect(few.y + few.height, "the sentence isn't above the button").toBeGreaterThan(book.y);
 });
