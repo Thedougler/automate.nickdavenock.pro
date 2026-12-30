@@ -15,6 +15,7 @@ type app struct {
 	metrics *metrics
 	reg     *prometheus.Registry
 	contact *contactRelay
+	rum     *rumCollector
 }
 
 // newApp builds the server from a build of the site and the address of Alertmanager. Without one no message is sent.
@@ -31,7 +32,8 @@ func newApp(site fs.FS, alertmanager string, log *slog.Logger) (*app, error) {
 	reg := prometheus.NewRegistry()
 	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	m := newMetrics(reg)
-	return &app{site: s, metrics: m, reg: reg, contact: newContactRelay(alertmanager, unsent, log, m.contact)}, nil
+	contact := newContactRelay(alertmanager, unsent, log, m.contact)
+	return &app{site: s, metrics: m, reg: reg, contact: contact, rum: newRUM(m)}, nil
 }
 
 // contentSecurityPolicy allows only this origin, and no inline script (the build emits none). The build inlines its styles.
@@ -55,6 +57,7 @@ func securityHeaders(next http.Handler) http.Handler {
 func (a *app) siteHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/contact", a.contact)
+	mux.Handle("POST /api/rum", a.rum)
 	mux.Handle("/", a.site)
 	return a.metrics.instrument(securityHeaders(mux))
 }

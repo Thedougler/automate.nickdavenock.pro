@@ -6,7 +6,7 @@ automate for them and what it costs, and they book a free first visit from it.
 It has worked when an owner sends a message from the form, sees that it was sent, and Nick's phone shows it.
 
 [Issue 1](https://git.nickdavenock.pro/Thedougler/automate/issues/1) is the specification. Its sub-issues are the pull requests that build the site, in order.
-The first screen, the offer and the contact form are built. Nick's own systems come next.
+The page is built. Nick approves it next, and then it goes public.
 
 ## Work on it
 

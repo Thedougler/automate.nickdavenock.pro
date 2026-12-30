@@ -8,10 +8,25 @@ import Hero from "../components/Hero.astro";
 import OwnSystems from "../components/OwnSystems.astro";
 import Section from "../components/Section.astro";
 import Steps from "../components/Steps.astro";
-import { offer, rate, townList } from "../data/site";
+import { description, offer, promise, rate, title, townList } from "../data/site";
+
+const canonical = new URL("/", Astro.site);
 ---
 
-<Base title={`Automation for small businesses in ${townList}`} description={offer}>
+<Base title={title} description={description}>
+  <Fragment slot="head">
+    <link rel="canonical" href={canonical} />
+    <!-- The preview of a shared link. tests/e2e/preview.spec.ts draws the image. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL("/og.png", Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${promise}. ${offer}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </Fragment>
   <main>
     <Hero />
     <ByHand />
@@ -53,6 +68,11 @@ import { offer, rate, townList } from "../data/site";
     <Contact />
   </main>
 </Base>
+
+<script>
+  import { startRum } from "../scripts/rum";
+  startRum();
+</script>
 
 <style>
   .prose {

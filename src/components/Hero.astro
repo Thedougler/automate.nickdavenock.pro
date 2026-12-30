@@ -1,17 +1,15 @@
 ---
 import BookAction from "./BookAction.astro";
 import Dial from "./Dial.astro";
-import { offer, rate } from "../data/site";
+import { approach, offer, promise, rate } from "../data/site";
 ---
 
 <!-- The first screen, on the navy band. On a phone everything a visitor needs comes before the dial. -->
 <section class="hero band" aria-labelledby="hero-title">
   <div class="wrap">
     <div>
-      <h1 id="hero-title">Never think about that job again</h1>
-      <p class="offer">
-        I'm Nick. {offer} Sometimes that takes software, sometimes a simple timer. Often it doesn't need AI.
-      </p>
+      <h1 id="hero-title">{promise}</h1>
+      <p class="offer">I'm Nick. {offer} {approach}</p>
       <BookAction note={`Then ${rate}, with a cap you agree first.`} />
     </div>
     <Dial />

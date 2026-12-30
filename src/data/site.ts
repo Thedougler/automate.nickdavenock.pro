@@ -14,8 +14,18 @@ const eitherTown = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(
 // It suits a visitor who left only a phone number too.
 export const reply = `I'll get back to you ${replyTime}.`;
 
-// The offer in one sentence, for the first screen and for search results.
-export const offer = `I help small businesses in ${townList} get repetitive jobs to look after themselves.`;
+// The region the towns are in, by the name people search for.
+const region = "the Comox Valley";
+
+// What the first screen says: the promise, the offer in one sentence, and how Nick goes about it.
+export const promise = "Never think about that job again";
+const offerIn = (place: string) => `I help small businesses in ${place} get repetitive jobs to look after themselves.`;
+export const offer = offerIn(townList);
+export const approach = "Sometimes that takes software, sometimes a simple timer. Often it doesn't need AI.";
+
+// What a search result and a shared link say. They show about 60 characters of the title and 160 of the description.
+export const title = `Small-business automation in ${towns[0]} and ${region}`;
+export const description = `${offerIn(region)} I work in ${townList}. The first visit is free.`;
 
 // Jobs with Nick's answer to each. They show how he thinks, and none describes a client.
 export const examples = [

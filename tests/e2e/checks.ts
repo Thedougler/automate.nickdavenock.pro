@@ -14,3 +14,18 @@ export async function expectNoSidewaysScrolling(page: Page) {
   );
   expect(overflow, "pixels to scroll sideways").toBeLessThanOrEqual(0);
 }
+
+/** Opens the home page as it looks at rest, in light mode, for a picture of it. */
+export async function openForPicture(page: Page) {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  // With `font-display: optional`, a busy runner can miss the moment in which the font may still appear, and then keeps the
+  // fallback, which wraps differently. The picture is of the look, not of the loading, so here the page waits for the font.
+  await page.route("/", async (route) => {
+    const answer = await route.fetch();
+    const html = await answer.text();
+    expect(html).toContain("font-display:optional");
+    await route.fulfill({ response: answer, body: html.replace("font-display:optional", "font-display:block") });
+  });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}

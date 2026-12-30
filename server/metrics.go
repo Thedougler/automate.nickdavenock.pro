@@ -10,9 +10,14 @@ import (
 )
 
 type metrics struct {
-	requests *prometheus.CounterVec
-	duration *prometheus.HistogramVec
-	contact  *prometheus.CounterVec
+	requests      *prometheus.CounterVec
+	duration      *prometheus.HistogramVec
+	contact       *prometheus.CounterVec
+	pageViews     *prometheus.CounterVec
+	visitorsToday prometheus.Gauge
+	vitalSeconds  *prometheus.HistogramVec
+	vitalCLS      *prometheus.HistogramVec
+	vitalRating   *prometheus.CounterVec
 }
 
 func newMetrics(reg prometheus.Registerer) *metrics {
@@ -27,8 +32,25 @@ func newMetrics(reg prometheus.Registerer) *metrics {
 		contact: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "automate_contact_messages_total", Help: "Messages from the contact form, by outcome.",
 		}, []string{"outcome"}),
+		pageViews: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "automate_page_views_total", Help: "Page views reported by visitors' browsers.",
+		}, []string{"referrer", "country", "device"}),
+		visitorsToday: prometheus.NewGauge(prometheus.GaugeOpts{
+			Name: "automate_visitors_today", Help: "Distinct visitors since midnight UTC, counted without cookies.",
+		}),
+		vitalSeconds: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Name: "automate_web_vital_seconds", Help: "Web Vitals measured in visitors' browsers (LCP, FCP, TTFB, INP).",
+			Buckets: []float64{0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.2, 1.8, 2.5, 3, 4, 6, 10},
+		}, []string{"name", "device"}),
+		vitalCLS: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Name: "automate_web_vital_cls", Help: "Cumulative Layout Shift measured in visitors' browsers.",
+			Buckets: []float64{0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1},
+		}, []string{"device"}),
+		vitalRating: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "automate_web_vital_ratings_total", Help: "Web Vitals by rating (good, needs-improvement, poor).",
+		}, []string{"name", "rating", "device"}),
 	}
-	reg.MustRegister(m.requests, m.duration, m.contact)
+	reg.MustRegister(m.requests, m.duration, m.contact, m.pageViews, m.visitorsToday, m.vitalSeconds, m.vitalCLS, m.vitalRating)
 	return m
 }
 
@@ -48,6 +70,8 @@ func routeGroup(path string) string {
 		return "asset"
 	case path == "/api/contact":
 		return "contact"
+	case path == "/api/rum":
+		return "rum"
 	default:
 		return "other"
 	}
