@@ -30,7 +30,8 @@ mise trust && mise run setup
 
 To see the site as visitors get it, run `server/automate` after a build and open <http://localhost:8080>.
 
-CI runs the checks on each pull request that changes more than text, and the browser tests when a file they read changes.
+On each pull request that changes more than text, CI runs the checks that the change touches. The browser tests run when a
+file they read changes, unless they passed with the same files.
 
 ## Find your way
 
