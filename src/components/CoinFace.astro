@@ -1,0 +1,52 @@
+---
+// The face of a coin, as wide as what it is in, and in the colour of its `--metal`.
+import type { Kind } from "../data/coins";
+
+interface Props {
+  kind: Kind;
+}
+const { kind } = Astro.props;
+
+// A loonie has eleven sides.
+const sides = (radius: number) =>
+  Array.from({ length: 11 }, (_, i) => {
+    const angle = (i / 11) * 2 * Math.PI;
+    return `${(radius * Math.sin(angle)).toFixed(2)},${(-radius * Math.cos(angle)).toFixed(2)}`;
+  }).join(" ");
+---
+
+<svg viewBox="-50 -50 100 100">
+  {kind === "loonie" ? (
+    <><polygon class="face" points={sides(50)} /><polygon class="rim" points={sides(43)} /></>
+  ) : (
+    <><circle class="face" r="50" /><circle class="rim" r="43" /></>
+  )}
+  {kind === "toonie" && <circle class="core" r="29" />}
+  <path class="mark" d="M0 -38V-25" />
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .face {
+    fill: var(--metal);
+  }
+  .rim {
+    fill: none;
+    stroke: var(--well);
+    stroke-width: 2.5;
+    opacity: 0.35;
+  }
+  .core {
+    fill: var(--gold);
+  }
+  .mark {
+    stroke: var(--well);
+    stroke-width: 5;
+    opacity: 0.7;
+  }
+</style>

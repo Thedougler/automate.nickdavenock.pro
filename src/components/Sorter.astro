@@ -2,28 +2,12 @@
 // The coin sorter: the visitor picks a job, and its coin rolls along the rail past each layer that can't do it, and drops
 // into the first that can. The radio button that is checked decides what shows, and the style sheet does the rest, so the
 // sorter works without JavaScript. Every coin lies in the page where it ends up; only the animations move one there.
-import { examples, layers, openingExample } from "../data/site";
+import { coins, jobs } from "../data/coins";
+import { layers, openingExample } from "../data/site";
+import CoinFace from "./CoinFace.astro";
 
-// What the layers' slots take, by the true diameters in millimetres: a dime, nickel, quarter, loonie and toonie. The coin of a
-// job that no layer fits is bigger than all of them. `pile` is how many coins lie in the slot already.
-const coins = [
-  { kind: "dime", mm: 18.03, pile: 5 },
-  { kind: "nickel", mm: 21.2, pile: 3 },
-  { kind: "quarter", mm: 23.88, pile: 6 },
-  { kind: "loonie", mm: 26.5, pile: 4 },
-  { kind: "toonie", mm: 28, pile: 1 },
-  { kind: "misfit", mm: 34.5, pile: 0 },
-];
-const place = (layer: number) => `--n:${layer};--mm:${coins[layer].mm};--pile:${coins[layer].pile}`;
-
-// A loonie has eleven sides.
-const sides = (radius: number) =>
-  Array.from({ length: 11 }, (_, i) => {
-    const angle = (i / 11) * 2 * Math.PI;
-    return `${(radius * Math.sin(angle)).toFixed(2)},${(-radius * Math.cos(angle)).toFixed(2)}`;
-  }).join(" ");
-
-const jobs = examples.map(({ job, lines }, id) => ({ id, job, lines, layer: lines.length - 1 }));
+const place = (layer: number) =>
+  `--n:${layer};--mm:${coins[layer].mm};--pile:${coins[layer].pile};--metal:${coins[layer].metal}`;
 
 // What belongs to the checked job shows, takes its lit colour, and enters with its own animation.
 const picked = jobs
@@ -48,9 +32,9 @@ const picked = jobs
       <span>{job}</span>
     </label>)}
   </div>
-  <div class="machine">
+  <div class="machine" data-machine>
     <div class="works" aria-hidden="true">
-      <div class="rail"></div>
+      <div class="rail" data-rail></div>
       {coins.slice(0, -1).map(({ kind, pile }, layer) => <div
         class:list={["slot", kind]}
         style={place(layer)}
@@ -63,15 +47,9 @@ const picked = jobs
       {jobs.map(({ id, layer }) => {
         const { kind } = coins[layer];
         return <div class:list={["coin", kind]} style={place(layer)} data-job={id} data-coin>
-          <svg viewBox="-50 -50 100 100" data-job={id}>
-            {kind === "loonie" ? (
-              <><polygon class="face" points={sides(50)} /><polygon class="rim" points={sides(43)} /></>
-            ) : (
-              <><circle class="face" r="50" /><circle class="rim" r="43" /></>
-            )}
-            {kind === "toonie" && <circle class="core" r="29" />}
-            <path class="mark" d="M0 -38V-25" />
-          </svg>
+          <div class="turn" data-job={id}>
+            <CoinFace {kind} />
+          </div>
         </div>;
       })}
     </div>
@@ -234,11 +212,10 @@ const picked = jobs
   }
   .rail {
     position: absolute;
-    left: calc(var(--rail-x) - 3rem);
-    width: calc(3rem + 3px);
+    left: var(--rail-x);
+    width: 3px;
     height: calc(5.5 * var(--pitch) + 17.25 * var(--px) + 3px);
-    border: solid var(--rail);
-    border-width: 0 3px 3px 0;
+    background: var(--rail);
   }
   .slot {
     left: var(--rail-x);
@@ -266,6 +243,11 @@ const picked = jobs
       var(--time) var(--downhill) backwards,
       calc(1.5 * var(--fall)) linear calc(var(--time) - 0.03s) backwards; /* it tips over the edge before it is past it */
   }
+  /* It is on its way down the page (src/scripts/rail.ts). */
+  :global([data-run="rail"]) .coin,
+  :global([data-run="rail"]) .turn {
+    visibility: hidden !important;
+  }
   .coin,
   .name,
   .lines {
@@ -284,7 +266,7 @@ const picked = jobs
     animation-duration: var(--time), var(--stop);
     animation-delay: 0s, var(--time);
   }
-  .misfit svg {
+  .misfit .turn {
     animation-duration: var(--time), var(--stop);
     animation-delay: 0s, var(--time);
     animation-timing-function: var(--downhill), cubic-bezier(0.3333, 0.6667, 0.6667, 1);
@@ -295,11 +277,8 @@ const picked = jobs
     --fall-x: 0px;
     --fall-y: calc(-1 * var(--coast) * var(--pitch));
   }
-  svg {
-    display: block;
-    width: 100%;
+  .turn {
     height: 100%;
-    overflow: visible;
     rotate: 35deg;
     /* A rolling coin turns as far as it travels. The tangent of the arctangent divides one length by another. */
     --dir: -1;
@@ -309,36 +288,6 @@ const picked = jobs
       var(--time) var(--downhill) backwards,
       calc(1.5 * var(--fall)) var(--ease-out) var(--time) backwards;
   }
-  .face {
-    fill: var(--metal);
-  }
-  .rim {
-    fill: none;
-    stroke: var(--well);
-    stroke-width: 2.5;
-    opacity: 0.35;
-  }
-  .core {
-    fill: var(--gold);
-  }
-  .mark {
-    stroke: var(--well);
-    stroke-width: 5;
-    opacity: 0.7;
-  }
-  .dime,
-  .nickel,
-  .quarter,
-  .toonie {
-    --metal: var(--nickel);
-  }
-  .loonie {
-    --metal: var(--gold);
-  }
-  .misfit {
-    --metal: var(--ink);
-  }
-
   /* The layers. Every job's lines take their space, so nothing moves when the visitor picks another. */
   ol {
     display: grid;
@@ -411,8 +360,6 @@ const picked = jobs
       left: calc(-1 * var(--edge-in));
       width: 100vw;
       height: 3px;
-      border: 0;
-      background: var(--rail);
       transform-origin: var(--edge-in) 0;
       transform: skewY(atan(var(--slope)));
     }
@@ -461,21 +408,24 @@ const picked = jobs
       --fall-x: calc(-1 * var(--coast) * var(--pitch));
       --fall-y: calc(var(--fall-x) * var(--slope));
     }
-    svg {
+    .turn {
       --dir: 1;
       --settle: -90deg; /* what is left of its spin */
     }
-    .misfit svg {
+    .misfit .turn {
       --settle: calc(var(--dir) * -1rad * tan(atan2(var(--run-out), var(--d) / 2)));
     }
     ol {
       grid-auto-rows: auto;
       grid-template-columns: repeat(6, 1fr);
       padding: 0;
-      margin-top: var(--space-m);
+      margin-top: 2.25rem; /* the coin leaves between the slots and the names */
     }
     li {
       padding: 0 0.5rem 0 0;
+    }
+    li:nth-child(2) {
+      padding-right: 1.75rem; /* and goes down the page beside this one */
     }
     .name {
       margin-bottom: 0.25rem;
@@ -494,7 +444,7 @@ const picked = jobs
     .coin.misfit {
       --enter: roll, coast;
     }
-    svg {
+    .turn {
       --enter: turn, settle;
     }
     .name {

@@ -4,7 +4,7 @@ import { ownSystems } from "../data/site";
 import Section from "./Section.astro";
 ---
 
-<Section id="own-systems" title="These are my own jobs. I never think about them" wide>
+<Section id="own-systems" title={"These are my own jobs. I\u00a0never think about them"} wide>
   <p slot="intro">
     I love solving problems more than anything else. Getting jobs to look after themselves is a skill I've honed all my
     life.
@@ -104,6 +104,12 @@ import Section from "./Section.astro";
     }
     :is(th, td):last-child {
       width: 6rem;
+    }
+  }
+  /* In line with the sections below. */
+  @media (min-width: 60rem) {
+    th:first-child {
+      width: calc(var(--heading) + var(--space-xl));
     }
   }
 </style>

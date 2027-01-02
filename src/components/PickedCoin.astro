@@ -1,0 +1,15 @@
+---
+// The coin of the job that is picked in the sorter. All of them are here, and the radio button that is checked decides which
+// one shows, so it is the right one without JavaScript too.
+import { coins, jobs } from "../data/coins";
+import CoinFace from "./CoinFace.astro";
+
+const shown = jobs
+  .map(({ id }) => `:root:has([name="example"][value="${id}"]:checked) [data-picked="${id}"]{display:block}`)
+  .join("");
+---
+
+<style is:inline set:html={`[data-picked]{display:none}${shown}`}></style>
+{jobs.map(({ id, layer }) => <span data-picked={id} style={`--metal:${coins[layer].metal}`}>
+  <CoinFace kind={coins[layer].kind} />
+</span>)}

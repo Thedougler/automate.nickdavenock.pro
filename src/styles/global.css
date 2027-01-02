@@ -32,6 +32,7 @@
   --space-xl: clamp(4rem, 3rem + 4vw, 7rem);
 
   --wide: 78rem;
+  --heading: 24rem; /* the column of the headings, where they stand beside their sections */
   --radius: 10px;
   --pill: 999px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

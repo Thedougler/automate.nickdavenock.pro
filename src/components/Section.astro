@@ -1,4 +1,6 @@
 ---
+import PickedCoin from "./PickedCoin.astro";
+
 interface Props {
   id: string;
   title: string;
@@ -6,21 +8,65 @@ interface Props {
   wide?: boolean;
 }
 const { id, title, wide = false } = Astro.props;
+// The slot never stands on a line without the last word.
+const last = title.lastIndexOf(" ") + 1;
+// A non-breaking space holds only where the heading has the whole width.
+const before = title.slice(0, last).split(/(\S+\u00a0\S+)/);
 ---
 
 <section id={id} aria-labelledby={`${id}-title`}>
   <div class:list={["wrap", { wide }]}>
     <div class="head">
-      <h2 id={`${id}-title`}>{title}</h2>
-      <slot name="intro" />
+      <h2 id={`${id}-title`}>
+        {before.map((part, i) => (i % 2 ? <span class="together">{part.replace("\u00a0", " ")}</span> : part))}<span
+          class="end"
+          >{title.slice(last)}<span class="stop" aria-hidden="true" data-stop
+            ><span class="coin"><PickedCoin /></span></span
+          ></span
+        >
+      </h2>
+      <div class="intro"><slot name="intro" /></div>
     </div>
     <div class="content"><slot /></div>
   </div>
 </section>
 
 <style>
-  h2 {
-    padding-right: 0.5em; /* room after the last word for a coin of half the height of the letters */
+  .end,
+  .together {
+    white-space: nowrap;
+  }
+  /* The full stop of the heading: a slot with room for a coin of half the height of the letters, which lies on their line. */
+  .stop {
+    --room: 3px;
+    display: inline-block;
+    width: calc(0.36em + 2 * var(--room));
+    height: calc(0.36em + 2 * var(--room));
+    margin: 0 0 calc(-1 * var(--room)) 0.1em;
+    padding: var(--room);
+    border-radius: 50%;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1.5px var(--gold); /* lit, as the layer that fits is in the sorter */
+  }
+  .coin {
+    display: block;
+    height: 100%;
+  }
+  /* The one coin is on its way, and lights the slot that it lands in (src/scripts/rail.ts). */
+  :global([data-run]) .stop {
+    box-shadow: inset 0 0 0 1.5px var(--rail);
+  }
+  :global([data-run]) .coin {
+    visibility: hidden;
+  }
+  /* It waits for the coin in the colour of quiet text. */
+  :global([data-run]) h2 {
+    color: var(--muted);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    h2 {
+      transition: color 0.3s ease;
+    }
   }
   section {
     padding-block: var(--space-xl);
@@ -34,17 +80,26 @@ const { id, title, wide = false } = Astro.props;
     display: grid;
     gap: var(--space-m);
   }
-  .head {
+  .head,
+  .intro {
     display: grid;
     gap: var(--space-s);
     align-content: start;
   }
+  .intro:empty {
+    display: none;
+  }
   .content {
     min-width: 0;
   }
+  /* The headings are in a column of their own at every section, so that the rail runs straight down it. */
   @media (min-width: 60rem) {
-    .wrap:not(.wide) {
-      grid-template-columns: 22rem minmax(0, 1fr);
+    .together {
+      white-space: inherit;
+    }
+    .wrap:not(.wide),
+    .wide .head {
+      grid-template-columns: var(--heading) minmax(0, 1fr);
       column-gap: var(--space-xl);
     }
     .wide {
