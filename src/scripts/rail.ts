@@ -1,11 +1,8 @@
-// Takes the coin of the sorter down the page. The browser moves it with the scroll by itself: this only says beforehand where
-// the coin is at each position, and says it again when the layout or the coin changes.
-import { keyframes, rounded, schedule, sweep, type Leg, type Point } from "./track";
+// Takes the coin of the sorter down the page. The scroll only lets it go: from then on it falls by itself, whether the visitor
+// scrolls on or not, until it lies in the slot.
+import { fly, placeAt, releases, rounded, sweep, track, type Leg, type Moment, type Point, type Track } from "./track";
 
 const TURN = (35 * Math.PI) / 180; // how a coin lies in the sorter
-const PULL = 9; // how hard a coin that is behind is drawn to where the visitor is, each second
-const GLOW = 28; // pixels of scroll in which a slot lights up, before the coin lies in it
-const DAWN = 140; // and its heading
 // What is left of the fall: up and down again, and then a quarter as high in half of the time.
 const REBOUND_MS = 390;
 const RISE = "cubic-bezier(0.3333, 0.6667, 0.6667, 1)";
@@ -28,15 +25,13 @@ export function startRail(main: HTMLElement): void {
   const machine = one("[data-machine]");
   const stops = all("[data-stop]");
 
-  let run: Animation[] = [];
-  // While the coin rolls in the sorter it is the sorter's. After that it is the rail's, from this position of the scroll on.
+  // While the coin rolls in the sorter it is the sorter's. After that it is the rail's.
   let rolling = true;
-  let settledAt = 0;
-  // The position of the scroll that the coin is at, while it is behind the visitor.
-  let behind: number | undefined;
-  // Between which positions the coin lies in each slot, and in which of them it does.
-  let rests: [number, number][] = [];
-  let lying = -1;
+  let way: Track | undefined;
+  let lets: ReturnType<typeof releases> = [];
+  // Where the coin lies or is on its way to: 0 is the sorter, and then the headings.
+  let goal = 0;
+  let flight: { animation: Animation; moments: Moment[]; down: boolean } | undefined;
   let rebound: Animation | undefined;
 
   const coinInSorter = () => {
@@ -117,23 +112,46 @@ export function startRail(main: HTMLElement): void {
     };
   };
 
-  const stop = (animations: Animation[]) => animations.forEach((animation) => animation.cancel());
   const halt = () => {
-    rests = [];
+    flight?.animation.cancel();
     rebound?.cancel();
-    stop(run);
-    run = []; // which ends a chase too
+    flight = undefined;
+    way = undefined;
+    goal = 0;
+    light(-1);
   };
 
-  const slotAt = (place: number) => rests.findIndex(([lands, leaves]) => place >= lands && place <= leaves);
-  /** The scroll can't give the coin weight, because it stops with the visitor. So the coin settles on its own as it lands. */
-  const land = (place: number) => {
-    const slot = slotAt(place);
-    if (slot === lying) return;
-    lying = slot;
-    rebound?.cancel();
-    if (slot < 0) return;
-    const height = 0.9 * stops[slot].firstElementChild!.getBoundingClientRect().width * 0.5;
+  /** Lights the slot that the coin lies in, and the headings as far as it has come. */
+  const light = (slot: number, lit = slot) =>
+    stops.forEach((stop, i) => {
+      stop.toggleAttribute("data-full", i === slot);
+      stop.closest("h2")!.toggleAttribute("data-lit", i <= lit);
+    });
+
+  const look = ({ x, y, angle, radius }: Moment["place"]) => {
+    const size = way!.places[0].radius;
+    return `translate(${(x - size).toFixed(2)}px,${(y - size).toFixed(2)}px) rotate(${angle.toFixed(4)}rad) scale(${(radius / size).toFixed(4)})`;
+  };
+
+  /** Where the coin is now, and how fast it goes. */
+  const now = () => {
+    if (!flight) return { gone: way!.rests[goal], speed: 0 };
+    const time = Number(flight.animation.currentTime) / 1000;
+    const { moments } = flight;
+    const i = moments.findIndex((moment) => moment.time >= time);
+    if (i <= 0) return { gone: moments.at(i)!.place.gone, speed: moments.at(i)!.speed };
+    const [a, b] = [moments[i - 1], moments[i]];
+    const t = (time - a.time) / (b.time - a.time);
+    return { gone: a.place.gone + (b.place.gone - a.place.gone) * t, speed: a.speed + (b.speed - a.speed) * t };
+  };
+
+  const land = (down: boolean) => {
+    runner.style.transform = look(placeAt(way!, way!.rests[goal]));
+    flight?.animation.cancel();
+    flight = undefined;
+    light(goal - 1);
+    if (!down || !goal) return;
+    const height = 0.45 * stops[goal - 1].firstElementChild!.getBoundingClientRect().width;
     rebound = runner.animate(
       [
         { translate: "0 0", easing: RISE },
@@ -146,10 +164,45 @@ export function startRail(main: HTMLElement): void {
     );
   };
 
+  /** Lets the coin go to its goal from where it is, with the speed that it has if it goes on the same way. */
+  const launch = ({ gone, speed }: { gone: number; speed: number }) => {
+    const to = way!.rests[goal];
+    const down = to > gone;
+    const moments = fly(way!, gone, to, flight?.down === down ? speed : 0);
+    const { time } = moments.at(-1)!;
+    rebound?.cancel();
+    const last = flight?.animation;
+    if (!time) return land(false);
+    // What it has passed stays lit, and what it goes back from doesn't.
+    light(-1, way!.rests.findLastIndex((rest) => rest <= Math.min(gone, to) + 1) - 1);
+    const animation = runner.animate(
+      moments.map((moment) => ({ offset: Math.min(1, moment.time / time), transform: look(moment.place) })),
+      { duration: time * 1000, fill: "forwards" },
+    );
+    flight = { animation, moments, down };
+    last?.cancel();
+    animation.finished.then(
+      () => flight?.animation === animation && land(down),
+      () => {},
+    );
+  };
+
+  /** Sends the coin to where the scroll wants it. */
+  const aim = () => {
+    if (!way) return;
+    let next = goal;
+    while (next < lets.length && scrollY >= lets[next].down) next++;
+    while (next > 0 && scrollY < lets[next - 1].up) next--;
+    if (next === goal) return;
+    const from = now();
+    goal = next;
+    launch(from);
+  };
+
   const lay = () => {
     const page = measure();
     const { origin, wraps, headings } = page;
-    const { coin, drawn, way, within } = first(page);
+    const { coin, drawn, way: start, within } = first(page);
     const margin = (wraps[0].right + origin.width) / 2;
     // On a wide page the rail goes down between the jobs in the table and what does them.
     const table = page.box(one("table"));
@@ -181,102 +234,40 @@ export function startRail(main: HTMLElement): void {
     );
 
     const end = scroller.scrollHeight - scroller.clientHeight;
-    if (still.matches || !("ScrollTimeline" in window) || end < 1) {
+    if (still.matches || end < 1) {
       delete main.dataset.run;
       return halt();
     }
     main.dataset.run = rolling ? "sorter" : "rail";
     if (rolling) return halt();
 
-    // The coin waits until the visitor has the whole sorter in the window, and its jobs begin to leave it.
-    const jobs = page.box(one('[role="radiogroup"]'));
-    const ready = Math.max(jobs.top, page.box(machine).bottom - scroller.clientHeight, settledAt);
-    const times = schedule(
-      ready,
-      headings.map(({ middle }) => middle),
-      scroller.clientHeight,
-      end,
-    );
-    const legs = [way, ...rest].map((line, i): Leg => {
+    const legs = [start, ...rest].map((line, i): Leg => {
       const points = rounded(line);
       return i
         ? { points, from: headings[i - 1].radius, to: headings[i].radius, within: 1 }
         : { points, from: coin.radius, to: headings[0].radius, within };
     });
     runner.style.width = runner.style.height = `${2 * coin.radius}px`;
-    const frames = keyframes(legs, times, { end, height: scroller.clientHeight }, TURN);
-    const lit = { boxShadow: "inset 0 0 0 1.5px var(--gold)" };
-    const unlit = { boxShadow: "inset 0 0 0 1.5px var(--rail)" };
-    const play = (timing: KeyframeAnimationOptions) => {
-      const at = (scroll: number) => Math.min(1, Math.max(0, scroll / end));
-      return [
-        runner.animate(frames, { ...timing, fill: "both" }),
-        ...stops.map((stop, i) => {
-          const [lands, leaves] = rests[i];
-          const after = leaves < end ? unlit : lit;
-          const rim = [
-            { offset: 0, ...unlit },
-            { offset: at(lands - GLOW), ...unlit },
-            { offset: at(lands), ...lit },
-            { offset: at(leaves), ...lit },
-            { offset: at(leaves + GLOW), ...after },
-            { offset: 1, ...after },
-          ];
-          return stop.animate(rim, { ...timing, fill: "both" });
-        }),
-        // A heading waits in the colour of quiet text, and stays lit once its point is made.
-        ...stops.map((stop, i) =>
-          stop.closest("h2")!.animate(
-            [
-              { offset: 0, color: "var(--muted)" },
-              { offset: at(rests[i][0] - DAWN), color: "var(--muted)" },
-              { offset: at(rests[i][0]), color: "var(--ink)" },
-              { offset: 1, color: "var(--ink)" },
-            ],
-            { ...timing, fill: "both" },
-          ),
-        ),
-      ];
-    };
-    rests = times.map(([, lands], i) => [lands, times[i + 1]?.[0] ?? Infinity]);
-    lying = slotAt(behind ?? scrollY);
-    const before = run;
-    const follow = () => {
-      const last = run;
-      // Context7: /mdn/content, "ScrollTimeline constructor with Element.animate"
-      run = play({ timeline: new ScrollTimeline({ source: scroller }) });
-      // They start with the next frame, and until then the ones before them hold the coin.
-      Promise.all(run.map(({ ready }) => ready)).then(
-        () => stop(last),
-        () => stop(last),
+    // Where it was, as a share of its leg, is where it is on the new way.
+    const before = way && { ...now(), rests: way.rests };
+    way = track(legs, TURN);
+    lets = releases(
+      headings.map(({ y }) => y),
+      // The visitor can use the sorter until its jobs begin to leave the window.
+      { home: coin.y, ready: page.box(one('[role="radiogroup"]')).top, height: scroller.clientHeight, end },
+    );
+    if (before && flight) {
+      const leg = Math.max(
+        1,
+        before.rests.findIndex((place) => place >= before.gone),
       );
-    };
-    if (behind === undefined) return follow();
-
-    // It gains speed towards where the visitor is now, loses it as it gets there, and goes with them from then on.
-    let place = Math.max(behind, times[0][0]);
-    let speed = 0;
-    let then = performance.now();
-    const chase = play({ duration: 1000 });
-    chase.forEach((animation) => animation.pause());
-    run = chase;
-    const step = (now: number) => {
-      if (run !== chase) return;
-      const seconds = Math.min(0.03, Math.max(0, now - then) / 1000);
-      then = now;
-      speed += ((scrollY - place) * PULL * PULL - 2 * PULL * speed) * seconds;
-      place += speed * seconds;
-      if (Math.abs(scrollY - place) < 0.5 || Math.max(scrollY, place) <= times[0][0]) {
-        behind = undefined;
-        return follow();
-      }
-      behind = place;
-      for (const animation of chase) animation.currentTime = (1000 * place) / end;
-      land(place);
-      requestAnimationFrame(step);
-    };
-    step(then);
-    stop(before);
+      const share = (before.gone - before.rests[leg - 1]) / (before.rests[leg] - before.rests[leg - 1]);
+      launch({ gone: way.rests[leg - 1] + share * (way.rests[leg] - way.rests[leg - 1]), speed: before.speed });
+    } else {
+      runner.style.transform = look(placeAt(way, way.rests[goal]));
+      light(goal - 1);
+    }
+    aim();
   };
 
   const motions = () => coinInSorter().getAnimations({ subtree: true });
@@ -285,8 +276,6 @@ export function startRail(main: HTMLElement): void {
     rolling = false;
     // Its way starts from where it comes to lie.
     for (const motion of motions()) motion.finish();
-    settledAt = scrollY;
-    behind = 0;
     lay();
   };
   const roll = () => {
@@ -299,7 +288,7 @@ export function startRail(main: HTMLElement): void {
   one('[role="radiogroup"]').addEventListener("change", roll);
   still.addEventListener("change", roll);
   addEventListener("resize", () => lay());
-  addEventListener("scroll", () => behind === undefined && land(scrollY), { passive: true });
+  addEventListener("scroll", aim, { passive: true });
   // The form grows when it names a problem.
   new ResizeObserver(() => lay()).observe(main);
   // A visitor who is past the sorter doesn't wait for its coin. What is below the window counts as in it.

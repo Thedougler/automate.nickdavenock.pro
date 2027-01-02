@@ -1,5 +1,4 @@
-// The coin's way down the page, without the page: lines with round corners, when the coin is where on them, and the keyframes
-// that follow. The rail is drawn from the same points as the coin runs on, so the two can't part.
+// The coin's way down the page, without the page: lines with round corners, how it falls along them, and when it is let go. The rail is drawn from the same points as the coin runs on, so the two can't part.
 export type Point = { x: number; y: number };
 
 /** One way from a place where the coin rests to the next. */
@@ -12,12 +11,11 @@ export type Leg = {
 };
 
 const CORNER = 32;
-// The coin gains speed over the first part of a leg, and loses some over as long a part at the end. It lands with the rest.
-const RAMP = 0.3;
-const LANDING = 0.45;
-const FULL = 1 - RAMP + (RAMP * LANDING) / 2; // what it covers at a full speed of 1
-const STEP = 6;
-const MOST = 400; // keyframes of a leg
+const STEP = 5;
+// In pixels and seconds. What is level counts as a gentle slope, as in the sorter, or a coin that starts on it would stay.
+const GRAVITY = 2400;
+const SLOPE = 0.3;
+const FASTEST = 1500;
 
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -56,107 +54,89 @@ export function sweep(from: number, to: number, top: number, bottom: number): Po
   });
 }
 
-/** How much of a leg is behind the coin after a share `t` of its time. */
-export function eased(t: number): number {
-  const slowing = Math.max(0, t - (1 - RAMP));
-  const covered = t < RAMP ? (t * t) / (2 * RAMP) : t - RAMP / 2 - ((1 - LANDING) * slowing * slowing) / (2 * RAMP);
-  return covered / FULL;
-}
+/** A place on the way, `gone` pixels from its start. */
+type Place = Point & { gone: number; radius: number; angle: number };
+export type Track = {
+  places: Place[];
+  /** How far along the way the coin rests: in the sorter, and then at the end of each leg. */
+  rests: number[];
+};
 
-/** From which scroll position to which each leg lasts. The coin rests while the middle of a heading is in the middle third of
- * the window. Where headings are too close for that, or the page ends first, it rests for less. */
-export function schedule(leave: number, headings: number[], height: number, end: number): [number, number][] {
-  const legs = headings.map((heading, i): [number, number] => [
-    i ? headings[i - 1] - height / 3 : leave,
-    heading - (2 * height) / 3,
-  ]);
-  const least = Math.min(160, end / legs.length);
-  legs.forEach((leg, i) => {
-    const middle = (leg[0] + leg[1]) / 2;
-    if (i && leg[1] - leg[0] < least) legs[i] = [middle - least / 2, middle + least / 2];
-  });
-  // From the last back, so that the coin is in the last slot where the page ends. Then from the first on.
-  let limit = end;
-  for (const leg of [...legs].reverse()) {
-    leg[1] = Math.min(leg[1], limit);
-    leg[0] = limit = Math.min(leg[0], leg[1] - least);
-  }
-  limit = 0;
-  for (const leg of legs) {
-    leg[0] = Math.max(leg[0], limit);
-    leg[1] = limit = Math.max(leg[1], leg[0] + least);
-  }
-  return legs;
-}
-
-/** How far along its points the coin is after each share of a leg. A pixel to the side takes `level` as much of the scroll as
- * one down. */
-function pace(points: Point[], level: number) {
-  const lengths = [0];
-  const costs = [0];
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = [points[i - 1], points[i]];
-    lengths.push(lengths[i - 1] + distance(a, b));
-    costs.push(costs[i - 1] + Math.abs(b.y - a.y) + level * Math.abs(b.x - a.x));
-  }
-  const at = (t: number) => {
-    const spent = costs.at(-1)! * eased(t);
-    const next = costs.findIndex((cost, i) => i > 0 && cost >= spent);
-    const i = next < 0 ? points.length - 1 : next;
-    const share = Math.min(1, (spent - costs[i - 1]) / (costs[i] - costs[i - 1] || 1));
-    return {
-      point: between(points[i - 1], points[i], share),
-      gone: lengths[i - 1] + (lengths[i] - lengths[i - 1]) * share,
-    };
-  };
-  return { at, total: lengths.at(-1)!, level };
-}
-
-/** The pace at which the coin stays in the window. Where the window is low, it has to be quicker on a level stretch, or the
- * page scrolls away from it. */
-function paceInWindow(points: Point[], [start, stop]: [number, number], height: number, radius: number) {
-  const stays = ({ at }: ReturnType<typeof pace>) =>
-    Array.from({ length: 61 }, (_, i) => at(i / 60).point.y - start - ((stop - start) * i) / 60).every(
-      (y) => y > 1.5 * radius && y < height - 1.5 * radius,
-    );
-  const paces = [1, 0.7, 0.5, 0.35, 0.25, 0.15, 0.1].map((level) => pace(points, level));
-  return paces.find(stays) ?? paces.at(-1)!;
-}
-
-/** What the coin does over the whole scroll of the page, from 0 to `end`. */
-export function keyframes(
-  legs: Leg[],
-  times: [number, number][],
-  { end, height }: { end: number; height: number },
-  turn: number,
-): Keyframe[] {
-  const size = legs[0].from;
-  const frames: Keyframe[] = [];
-  let angle = turn;
-  const put = (scroll: number, { x, y }: Point, radius: number) =>
-    frames.push({
-      // Never before the one that precedes it, which a browser refuses.
-      offset: Math.min(1, Math.max(Number(frames.at(-1)?.offset ?? 0), scroll / end)),
-      transform: `translate(${(x - size).toFixed(2)}px,${(y - size).toFixed(2)}px) rotate(${angle.toFixed(4)}rad) scale(${(radius / size).toFixed(4)})`,
-    });
-
-  put(0, legs[0].points[0], size);
-  legs.forEach(({ points, from, to, within }, leg) => {
-    const [start, stop] = times[leg];
-    // The sorter is still in the window while the coin is on the first leg.
-    const { at, total, level } = leg ? paceInWindow(points, times[leg], height, from) : pace(points, 1);
+/** The whole way, with how big the coin is at each place and how far it has turned. */
+export function track(legs: Leg[], turn: number): Track {
+  const places: Place[] = [{ ...legs[0].points[0], gone: 0, radius: legs[0].from, angle: turn }];
+  const rests = [0];
+  for (const { points, from, to, within } of legs) {
+    const start = places.at(-1)!.gone;
     // It turns the way it would on a floor.
     const way = points.at(-1)!.x < points[0].x ? -1 : 1;
-    const count = Math.min(MOST, Math.ceil(total / level / FULL / STEP));
-    let before = 0;
-    for (let i = 0; i <= count; i++) {
-      const { point, gone } = at(i / count);
-      const radius = from + (to - from) * eased(Math.min(1, gone / within));
-      angle += (way * (gone - before)) / radius;
-      before = gone;
-      put(start + ((stop - start) * i) / count, point, radius);
+    for (let i = 1; i < points.length; i++) {
+      const count = Math.ceil(distance(points[i - 1], points[i]) / STEP);
+      for (let n = 1; n <= count; n++) {
+        const last = places.at(-1)!;
+        const point = between(points[i - 1], points[i], n / count);
+        const moved = distance(last, point);
+        const shrunk = Math.min(1, (last.gone + moved - start) / within);
+        const radius = from + (to - from) * shrunk * (2 - shrunk);
+        places.push({ ...point, gone: last.gone + moved, radius, angle: last.angle + (way * moved) / radius });
+      }
     }
-  });
-  frames.push({ ...frames.at(-1)!, offset: 1 });
-  return frames;
+    rests.push(places.at(-1)!.gone);
+  }
+  return { places, rests };
+}
+
+export function placeAt({ places }: Track, gone: number): Place {
+  const i = places.findIndex((place) => place.gone >= gone);
+  if (i <= 0) return places.at(i)!;
+  const [a, b] = [places[i - 1], places[i]];
+  const t = (gone - a.gone) / (b.gone - a.gone);
+  const mix = (from: number, to: number) => from + (to - from) * t;
+  return { ...between(a, b, t), gone, radius: mix(a.radius, b.radius), angle: mix(a.angle, b.angle) };
+}
+
+/** Where the coin is, and how fast it goes, after so many seconds. */
+export type Moment = { time: number; place: Place; speed: number };
+
+/** The coin's way from one place to another. Down, it falls: it gains speed with each pixel of height, and keeps it where the
+ * rail is level. Up, it goes as if thrown, and arrives as it runs out of speed. */
+export function fly(way: Track, from: number, to: number, speed = 0): Moment[] {
+  const down = to > from;
+  const between = way.places.filter(({ gone }) => gone > Math.min(from, to) && gone < Math.max(from, to));
+  const stretch = [placeAt(way, from), ...(down ? between : between.reverse()), placeAt(way, to)];
+  const moments: Moment[] = [{ time: 0, place: stretch[0], speed }];
+  const length = Math.abs(to - from);
+  for (const place of stretch.slice(1)) {
+    const last = moments.at(-1)!;
+    const moved = Math.abs(place.gone - last.place.gone);
+    if (!moved) continue;
+    const drop = Math.max(0, place.y - last.place.y) + SLOPE * Math.abs(place.x - last.place.x);
+    const left = Math.abs(to - place.gone);
+    const next = Math.min(
+      FASTEST,
+      down ? Math.sqrt(last.speed ** 2 + 2 * GRAVITY * drop) : Math.sqrt(2 * GRAVITY * Math.min(length - left, left)),
+    );
+    const mean = Math.max(40, (last.speed + next) / 2);
+    moments.push({ time: last.time + moved / mean, place, speed: next });
+  }
+  return moments;
+}
+
+/** At which positions of the scroll the coin is let go to each heading, and called back from it. It falls once its slot is in
+ * the window, and returns once the place before is, so that the visitor sees it land. */
+export function releases(
+  slots: number[],
+  { home, ready, height, end }: { home: number; ready: number; height: number; end: number },
+): { down: number; up: number }[] {
+  const gap = Math.min(40, end / (slots.length + 1));
+  const downs = slots.map((slot) => slot - 0.82 * height);
+  downs[0] = Math.max(downs[0], ready);
+  // The page can end before a slot is that high, and can start with it there.
+  for (let i = downs.length - 1; i >= 0; i--)
+    downs[i] = Math.min(downs[i], end - gap * (downs.length - 1 - i) - gap / 2);
+  for (let i = 0; i < downs.length; i++) downs[i] = Math.max(downs[i], i ? downs[i - 1] + gap : gap / 2);
+  return downs.map((down, i) => ({
+    down,
+    up: Math.max(1, Math.min((i ? slots[i - 1] : home) - 0.15 * height, slots[i] - 0.95 * height, down - gap / 3)),
+  }));
 }

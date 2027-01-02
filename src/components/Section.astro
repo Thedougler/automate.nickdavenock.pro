@@ -53,19 +53,22 @@ const before = title.slice(0, last).split(/(\S+\u00a0\S+)/);
     height: 100%;
   }
   /* The one coin is on its way, and lights the slot that it lands in (src/scripts/rail.ts). */
-  :global([data-run]) .stop {
+  :global([data-run]) .stop:not([data-full]) {
     box-shadow: inset 0 0 0 1.5px var(--rail);
   }
   :global([data-run]) .coin {
     visibility: hidden;
   }
   /* It waits for the coin in the colour of quiet text. */
-  :global([data-run]) h2 {
+  :global([data-run]) h2:not([data-lit]) {
     color: var(--muted);
   }
   @media (prefers-reduced-motion: no-preference) {
     h2 {
       transition: color 0.3s ease;
+    }
+    .stop {
+      transition: box-shadow 0.2s ease;
     }
   }
   section {

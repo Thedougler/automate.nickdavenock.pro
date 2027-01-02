@@ -1,56 +1,64 @@
 import { describe, expect, it } from "vitest";
-import { keyframes, rounded, schedule, type Leg } from "../../src/scripts/track";
+import { fly, releases, rounded, track, type Leg } from "../../src/scripts/track";
 
-const parse = (frame: Keyframe) => {
-  const [x, y, turn, scale] = (frame.transform as string).match(/-?[\d.]+(?=px|rad|\))/g)!.map(Number);
-  return { x, y, turn, scale };
+// Down 300 pixels, and then level for 200.
+const leg: Leg = {
+  points: rounded([
+    { x: 0, y: 0 },
+    { x: 0, y: 300 },
+    { x: 200, y: 300 },
+  ]),
+  from: 10,
+  to: 10,
+  within: 1,
 };
+const way = track([leg], 0);
+const end = way.rests[1];
 
-describe("the coin's way", () => {
-  const leg: Leg = {
-    points: rounded([
-      { x: 0, y: 0 },
-      { x: 0, y: 300 },
-      { x: 200, y: 300 },
-    ]),
-    from: 10,
-    to: 10,
-    within: 1,
-  };
+describe("the coin's fall", () => {
+  it("gains speed with the height that it falls, and doesn't stop before it is there", () => {
+    const fall = fly(way, 0, end);
+    const at = (y: number) => fall.find(({ place }) => place.y >= y)!;
+    // The square of the speed grows with the height.
+    const pull = ({ speed, place }: (typeof fall)[number]) => speed ** 2 / place.y;
+    expect(pull(at(240)) / pull(at(60))).toBeCloseTo(1, 6);
+    for (const [i, { speed }] of fall.entries()) if (i) expect(speed).toBeGreaterThanOrEqual(fall[i - 1].speed);
+    expect(fall.at(-1)!.place.gone).toBe(end);
+  });
 
-  it("turns the coin exactly as far as it travels, and not while it rests", () => {
-    const frames = keyframes([leg], [[100, 400]], { end: 1000, height: 900 }, 0).map(parse);
-    let turned = 0;
-    for (const [i, frame] of frames.entries()) {
+  it("goes on with the speed that it has, and up it runs out of speed as it arrives", () => {
+    expect(fly(way, 100, end, 500)[0].speed).toBe(500);
+    const up = fly(way, end, 0);
+    expect(up.at(-1)!.place.gone).toBe(0);
+    expect(up.at(-1)!.speed).toBe(0);
+  });
+
+  it("turns the coin exactly as far as it travels", () => {
+    for (const [i, place] of way.places.entries()) {
       if (!i) continue;
-      const before = frames[i - 1];
-      const moved = Math.hypot(frame.x - before.x, frame.y - before.y);
-      const turn = Math.abs(frame.turn - before.turn) * 10;
-      expect(Math.abs(turn - moved), `between frames ${i - 1} and ${i}`).toBeLessThan(0.3);
-      turned += turn;
+      const before = way.places[i - 1];
+      expect(Math.abs(place.angle - before.angle) * 10).toBeCloseTo(place.gone - before.gone, 6);
     }
-    expect(turned).toBeGreaterThan(450);
-    expect(frames[0]).toEqual(frames[1]);
-    expect(frames.at(-1)).toEqual(frames.at(-2));
   });
 });
 
-describe("when the coin rests", () => {
-  it("is while the middle of a heading is in the middle third of the window", () => {
-    expect(schedule(100, [1200, 2400, 3600], 900, 4000)).toEqual([
-      [100, 600],
-      [900, 1800],
-      [2100, 3000],
-    ]);
+describe("when the coin is let go", () => {
+  const order = (lets: { down: number; up: number }[], end: number) => {
+    for (const [i, { down, up }] of lets.entries()) {
+      expect(up, "it is in the sorter at the top of the page").toBeGreaterThan(0);
+      expect(up, "a scroll to and fro doesn't throw it about").toBeLessThan(down);
+      expect(down).toBeLessThan(end);
+      if (i) expect(down).toBeGreaterThan(lets[i - 1].down);
+    }
+  };
+
+  it("is once the next slot is in the window, and not while the sorter is in use", () => {
+    const lets = releases([1200, 2400, 3600], { home: 700, ready: 500, height: 1000, end: 4000 });
+    expect(lets.map(({ down }) => down)).toEqual([500, 1580, 2780]);
+    order(lets, 4000);
   });
 
-  it("is at the last heading where a tall window ends the page early, with every leg still in order", () => {
-    const end = 500;
-    const legs = schedule(60, [1000, 1700, 2300], 2400, end);
-    expect(legs.at(-1)![1]).toBe(end);
-    const all = legs.flat();
-    expect(all).toEqual([...all].sort((a, b) => a - b));
-    expect(all[0]).toBeGreaterThanOrEqual(0);
-    for (const [from, to] of legs) expect(to).toBeGreaterThan(from);
+  it("is before the page ends, in a window that is almost as tall", () => {
+    order(releases([1000, 1700, 2300], { home: 700, ready: 60, height: 2400, end: 30 }), 30);
   });
 });
