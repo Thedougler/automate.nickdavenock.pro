@@ -12,10 +12,6 @@ const problem = (field: string) => (template ? `{{.Problems.${field}}}` : "");
 // The types know only "true" and "false", which is what the filled-in page has.
 const invalid = (field: string) =>
   (template ? `{{if .Problems.${field}}}true{{else}}false{{end}}` : "false") as "true" | "false";
-const reach = [
-  { name: "phone", label: "Phone number", type: "tel" },
-  { name: "email", label: "Email address", type: "email" },
-] as const;
 ---
 
 <form method="post" action="/api/contact" data-contact novalidate>
@@ -33,22 +29,24 @@ const reach = [
     />
     <p class="problem" id="c-name-problem" set:text={problem("name")} />
   </div>
-  <fieldset>
-    <legend>How can I reach you? A phone number or an email address is enough.</legend>
-    {reach.map(({ name, label, type }) => <div class="field">
-      <label for={`c-${name}`}>{label}</label>
-      <input
-        id={`c-${name}`}
-        name={name}
-        type={type}
-        autocomplete={type}
-        value={value(name)}
-        aria-invalid={invalid(name)}
-        aria-describedby={`c-${name}-problem`}
-      />
-      <p class="problem" id={`c-${name}-problem`} set:text={problem(name)} />
-    </div>)}
-  </fieldset>
+  <div class="field">
+    {/* Plain text, because a browser checks and changes an email address, and takes no letters for a phone number. The
+      keyboard of a phone has both the @ and the digits. */}
+    <label for="c-reach">Phone number or email address</label>
+    <input
+      id="c-reach"
+      name="reach"
+      inputmode="email"
+      autocomplete="email"
+      autocapitalize="none"
+      spellcheck="false"
+      required
+      value={value("reach")}
+      aria-invalid={invalid("reach")}
+      aria-describedby="c-reach-problem"
+    />
+    <p class="problem" id="c-reach-problem" set:text={problem("reach")} />
+  </div>
   <div class="field">
     {/* The browser drops a new line at the start, and so would drop the first of the visitor's. */}
     <label for="c-job">Which job eats up your time?</label>
@@ -87,24 +85,6 @@ const reach = [
     display: grid;
     gap: var(--space-xs);
     align-content: start;
-  }
-  fieldset {
-    display: grid;
-    gap: var(--space-s) var(--space-m);
-    border: 0;
-    margin: 0;
-    padding: 0;
-    min-width: 0;
-  }
-  legend {
-    padding: 0;
-    margin-bottom: var(--space-s);
-    color: var(--muted);
-  }
-  @media (min-width: 40rem) {
-    fieldset {
-      grid-template-columns: 1fr 1fr;
-    }
   }
   label {
     font-weight: 600;

@@ -48,8 +48,7 @@ const (
 
 type contactInput struct {
 	Name    string `json:"name"`
-	Phone   string `json:"phone"`
-	Email   string `json:"email"`
+	Reach   string `json:"reach"` // a phone number or an email address
 	Job     string `json:"job"`
 	Website string `json:"website"` // the honeypot: people never see it, and bots fill it in
 	Started int64  `json:"started"` // when the form appeared, in ms since the epoch, which only the script tells
@@ -85,7 +84,7 @@ func newContactRelay(alertmanager string, unsent *template.Template, log *slog.L
 }
 
 // contactFields is the order in which the form asks, and in which problems are named.
-var contactFields = []string{"name", "phone", "email", "job"}
+var contactFields = []string{"name", "reach", "job"}
 
 // The classes after \s are the spaces that a script's \s has and Go's lacks.
 var emailAddress = regexp.MustCompile(`^[^\s\v\p{Z}\x{FEFF}@<>,;]+@([^\s\v\p{Z}\x{FEFF}@.<>,;]+\.)+[^\s\v\p{Z}\x{FEFF}@.<>,;]{2,}$`)
@@ -93,7 +92,7 @@ var emailAddress = regexp.MustCompile(`^[^\s\v\p{Z}\x{FEFF}@<>,;]+@([^\s\v\p{Z}\
 // tidy takes off the spaces around each value, and gives the job the line ends of a script: a browser posts a plain form
 // with two characters for each.
 func (in *contactInput) tidy() {
-	in.Name, in.Phone, in.Email = trim(in.Name), trim(in.Phone), trim(in.Email)
+	in.Name, in.Reach = trim(in.Name), trim(in.Reach)
 	in.Job = trim(strings.ReplaceAll(in.Job, "\r\n", "\n"))
 }
 
@@ -111,24 +110,8 @@ func (in contactInput) validate() map[string]string {
 	} else if utf8.RuneCountInString(in.Name) > 120 {
 		problems["name"] = "Shorten your name to 120 characters."
 	}
-	if in.Phone == "" && in.Email == "" {
-		problems["phone"] = "Enter a phone number or an email address."
-	}
-	if in.Phone != "" {
-		digits := 0
-		for _, r := range in.Phone {
-			if r >= '0' && r <= '9' {
-				digits++
-			}
-		}
-		if digits < 10 || digits > 15 {
-			problems["phone"] = "Enter a phone number of 10 to 15 digits, with its area code."
-		} else if utf8.RuneCountInString(in.Phone) > 40 {
-			problems["phone"] = "Shorten your phone number to 40 characters."
-		}
-	}
-	if in.Email != "" && (utf8.RuneCountInString(in.Email) > 254 || !emailAddress.MatchString(in.Email)) {
-		problems["email"] = "Enter an email address like name@example.com."
+	if problem := reachProblem(in.Reach); problem != "" {
+		problems["reach"] = problem
 	}
 	if in.Job == "" {
 		problems["job"] = "Tell me which job eats up your time."
@@ -136,6 +119,31 @@ func (in contactInput) validate() map[string]string {
 		problems["job"] = "Shorten this to 4,000 characters."
 	}
 	return problems
+}
+
+// reachProblem takes what contains an @ for an email address, and anything else with a digit for a phone number.
+func reachProblem(reach string) string {
+	if strings.Contains(reach, "@") {
+		if utf8.RuneCountInString(reach) > 254 || !emailAddress.MatchString(reach) {
+			return "Enter an email address like name@example.com."
+		}
+		return ""
+	}
+	digits := 0
+	for _, r := range reach {
+		if r >= '0' && r <= '9' {
+			digits++
+		}
+	}
+	switch {
+	case digits == 0:
+		return "Enter a phone number or an email address."
+	case digits < 10 || digits > 15:
+		return "Enter a phone number of 10 to 15 digits, with its area code."
+	case utf8.RuneCountInString(reach) > 40:
+		return "Shorten your phone number to 40 characters."
+	}
+	return ""
 }
 
 // contactAnswer is what the visitor gets for one message.
@@ -215,7 +223,7 @@ func unsentPage(in contactInput, a contactAnswer) any {
 		Values, Problems map[string]string
 	}{
 		a.message, a.status != http.StatusUnprocessableEntity,
-		map[string]string{"name": in.Name, "phone": in.Phone, "email": in.Email, "job": in.Job},
+		map[string]string{"name": in.Name, "reach": in.Reach, "job": in.Job},
 		a.problems,
 	}
 }
@@ -244,7 +252,7 @@ func decodeContact(r *http.Request) (in contactInput, isForm bool, err error) {
 		return in, true, err
 	}
 	text := func(field string) string { return strings.ToValidUTF8(r.PostForm.Get(field), "\uFFFD") }
-	in.Name, in.Phone, in.Email, in.Job, in.Website = text("name"), text("phone"), text("email"), text("job"), text("website")
+	in.Name, in.Reach, in.Job, in.Website = text("name"), text("reach"), text("job"), text("website")
 	return in, true, nil
 }
 
@@ -270,12 +278,7 @@ func (c *contactRelay) deliver(ctx context.Context, id string, in contactInput) 
 	if c.alertmanager == "" {
 		return errors.New("no Alertmanager is configured")
 	}
-	summary := "automate.nickdavenock.pro: " + strings.Join(strings.Fields(in.Name), " ")
-	for _, contact := range []string{in.Phone, in.Email} {
-		if contact != "" {
-			summary += ", " + oneLine(contact)
-		}
-	}
+	summary := "automate.nickdavenock.pro: " + strings.Join(strings.Fields(in.Name), " ") + ", " + oneLine(in.Reach)
 	now := c.now().UTC()
 	parts := splitText(in.Job, ntfyLimit-ntfyReserve-len(summary))
 	alerts := make([]alertmanagerAlert, len(parts))

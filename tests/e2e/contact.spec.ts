@@ -9,8 +9,7 @@ const FAILED = "Your message didn't send. Please try again in a few minutes.";
 const FAILING_JOB = "Invoices, and simulate relay failure";
 
 const name = (page: Page) => page.getByLabel("Your name");
-const phone = (page: Page) => page.getByLabel("Phone number", { exact: true });
-const mail = (page: Page) => page.getByLabel("Email address", { exact: true });
+const reach = (page: Page) => page.getByLabel("Phone number or email address", { exact: true });
 const job = (page: Page) => page.getByLabel("Which job eats up your time?");
 const send = (page: Page) => page.getByRole("button", { name: "Send message" });
 const status = (page: Page) => page.locator("form").getByRole("status");
@@ -28,7 +27,7 @@ async function open(page: Page) {
 
 async function fill(page: Page, theJob = "Invoices") {
   await name(page).fill("Ada");
-  await phone(page).fill("(250) 555-0123");
+  await reach(page).fill("(250) 555-0123");
   await job(page).fill(theJob);
 }
 
@@ -46,14 +45,12 @@ test("the visitor reads beside the form when Nick answers", async ({ page }) => 
   await expect(promises(page)).toHaveCount(1);
 });
 
-test("a visitor sends a message with the keyboard alone, and leaves only a phone number", async ({ page }) => {
+test("a visitor sends a message with the keyboard alone", async ({ page }) => {
   await open(page);
   await name(page).focus();
   await page.keyboard.type("Ada");
   await page.keyboard.press("Tab");
   await page.keyboard.type("(250) 555-0123");
-  await page.keyboard.press("Tab");
-  await expect(mail(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.type("Invoices");
   await page.keyboard.press("Tab");
@@ -69,16 +66,16 @@ test("a problem is named beside its field until it is put right", async ({ page 
   await send(page).click();
   await expect(name(page)).toBeFocused();
   await expect(name(page)).toHaveAccessibleDescription("Enter your name.");
-  await expect(phone(page)).toHaveAccessibleDescription("Enter a phone number or an email address.");
+  await expect(reach(page)).toHaveAccessibleDescription("Enter a phone number or an email address.");
   await expect(job(page)).toHaveAccessibleDescription("Tell me which job eats up your time.");
   await expect(page.locator("[aria-invalid=true]")).toHaveCount(3);
   // Enter in a field that is wrong moves no focus, so the answer has to say it.
   await name(page).press("Enter");
   await expect(status(page)).toHaveText("Your message isn't sent yet. Check the notes under the fields.");
   await name(page).fill("Ada");
-  await mail(page).fill("ada@example.com"); // which is enough without a phone number
+  await reach(page).fill("ada@example.com");
   await expect(page.locator("[aria-invalid=true]")).toHaveCount(1);
-  await expect(phone(page)).toHaveAccessibleDescription("");
+  await expect(reach(page)).toHaveAccessibleDescription("");
   await job(page).fill("Invoices");
   await expect(status(page)).toHaveText("");
   await send(page).click();
@@ -120,7 +117,7 @@ for (const [failure, said] of [
     await expect(promises(page)).toHaveCount(0);
     await expect(page.getByText("You can also email me at").getByRole("link", { name: email })).toBeVisible();
     await expect(name(page)).toHaveValue("Ada");
-    await expect(phone(page)).toHaveValue("(250) 555-0123");
+    await expect(reach(page)).toHaveValue("(250) 555-0123");
     await expect(job(page)).toHaveValue(FAILING_JOB);
   });
 }
@@ -161,14 +158,14 @@ test.describe("without JavaScript", () => {
   test("a failed one comes back filled in, and can be sent from there", async ({ page }) => {
     await open(page);
     await fill(page, FAILING_JOB);
-    await phone(page).fill("555-0123");
+    await reach(page).fill("555-0123");
     await send(page).click();
     await expect(page.getByRole("alert")).toHaveText("Enter a phone number of 10 to 15 digits, with its area code.");
     await expect(page.getByRole("alert")).toBeFocused();
-    await expect(phone(page)).toHaveAccessibleDescription(
+    await expect(reach(page)).toHaveAccessibleDescription(
       "Enter a phone number of 10 to 15 digits, with its area code.",
     );
-    await phone(page).fill("250-555-0123");
+    await reach(page).fill("250-555-0123");
     await send(page).click();
     await expect(page.getByRole("alert")).toHaveText(FAILED);
     await expect(promises(page)).toHaveCount(0);
@@ -201,11 +198,11 @@ const STATES: Record<string, (page: Page) => Promise<unknown>> = {
   },
 };
 
-for (const [state, reach] of Object.entries(STATES)) {
+for (const [state, arrive] of Object.entries(STATES)) {
   test(`${state} has no accessibility problem`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
-    await reach(page);
+    await arrive(page);
     await expectAccessible(page);
     await expectNoSidewaysScrolling(page);
   });
@@ -215,18 +212,18 @@ for (const [state, reach] of Object.entries(STATES)) {
 test("the edge of a field stands out, right or wrong, and a problem isn't the gold of a button", async ({ page }) => {
   await open(page);
   await send(page).click();
-  await mail(page).focus();
+  await reach(page).fill("ada@example.com"); // which leaves it right, with the focus
   const look = await page.evaluate(() => {
     const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
     return {
       ground: getComputedStyle(document.body).backgroundColor,
-      well: style("#c-email").backgroundColor,
+      well: style("#c-reach").backgroundColor,
       button: style("button").backgroundColor,
       problem: style("#c-name-problem").color,
       marks: {
-        right: style("#c-email").borderTopColor,
+        right: style("#c-reach").borderTopColor,
         wrong: style("#c-name").borderTopColor,
-        focus: style("#c-email").outlineColor,
+        focus: style("#c-reach").outlineColor,
       },
     };
   });

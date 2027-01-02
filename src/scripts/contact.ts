@@ -1,29 +1,34 @@
 // The contact form. Without JavaScript it posts as a plain form and the server answers with a page. With it, the visitor
 // stays where they are. The server checks every message again, and its answer is final.
-export type Field = "name" | "phone" | "email" | "job";
+export type Field = "name" | "reach" | "job";
 type Problems = Partial<Record<Field, string>>;
 
-const FIELDS: Field[] = ["name", "phone", "email", "job"];
+const FIELDS: Field[] = ["name", "reach", "job"];
 const EMAIL = /^[^\s@<>,;]+@([^\s@.<>,;]+\.)+[^\s@.<>,;]{2,}$/;
 
 /** The number of characters as the server counts them: an emoji is one. */
 const length = (text: string) => [...text].length;
 
+/** What contains an @ is taken for an email address, and anything else with a digit for a phone number. */
+function reachProblem(reach: string): string | undefined {
+  if (reach.includes("@"))
+    return length(reach) > 254 || !EMAIL.test(reach) ? "Enter an email address like name@example.com." : undefined;
+  const digits = reach.replace(/[^0-9]/g, "").length;
+  if (!digits) return "Enter a phone number or an email address.";
+  if (digits < 10 || digits > 15) return "Enter a phone number of 10 to 15 digits, with its area code.";
+  if (length(reach) > 40) return "Shorten your phone number to 40 characters.";
+}
+
 /** The problem of each field that has one. server/contact.go has the same rules, and tests/contact-cases.json holds both
  * to them. */
 export function validate(message: Record<Field, string>): Problems {
-  const [name, phone, email, job] = FIELDS.map((field) => message[field].trim());
+  const [name, reach, job] = FIELDS.map((field) => message[field].trim());
   const problems: Problems = {};
   if (!name) problems.name = "Enter your name.";
   else if (length(name) > 120) problems.name = "Shorten your name to 120 characters.";
 
-  const digits = phone.replace(/[^0-9]/g, "").length;
-  if (!phone && !email) problems.phone = "Enter a phone number or an email address.";
-  else if (phone && (digits < 10 || digits > 15))
-    problems.phone = "Enter a phone number of 10 to 15 digits, with its area code.";
-  else if (length(phone) > 40) problems.phone = "Shorten your phone number to 40 characters.";
-  if (email && (length(email) > 254 || !EMAIL.test(email)))
-    problems.email = "Enter an email address like name@example.com.";
+  const wrongReach = reachProblem(reach);
+  if (wrongReach) problems.reach = wrongReach;
 
   if (!job) problems.job = "Tell me which job eats up your time.";
   else if (length(job) > 4000) problems.job = "Shorten this to 4,000 characters.";
@@ -60,7 +65,7 @@ export function initContact(form: HTMLFormElement, replyNote: HTMLElement): void
     if (first) control(first).focus();
   };
 
-  // A field stops saying that it is wrong as soon as it is right. An email address can put the phone field right.
+  // A field stops saying that it is wrong as soon as it is right.
   form.addEventListener("input", () => {
     if (!FIELDS.some(isMarked)) return;
     const problems = validate(read());
