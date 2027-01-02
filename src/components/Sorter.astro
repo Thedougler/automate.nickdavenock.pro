@@ -1,0 +1,563 @@
+---
+// The coin sorter: the visitor picks a job, and its coin rolls along the rail past each layer that can't do it, and drops
+// into the first that can. The radio button that is checked decides what shows, and the style sheet does the rest, so the
+// sorter works without JavaScript. Every coin lies in the page where it ends up; only the animations move one there.
+import { examples, layers, openingExample } from "../data/site";
+
+// What the layers' slots take, by the true diameters in millimetres: a dime, nickel, quarter, loonie and toonie. The coin of a
+// job that no layer fits is bigger than all of them. `pile` is how many coins lie in the slot already.
+const coins = [
+  { kind: "dime", mm: 18.03, pile: 5 },
+  { kind: "nickel", mm: 21.2, pile: 3 },
+  { kind: "quarter", mm: 23.88, pile: 6 },
+  { kind: "loonie", mm: 26.5, pile: 4 },
+  { kind: "toonie", mm: 28, pile: 1 },
+  { kind: "misfit", mm: 34.5, pile: 0 },
+];
+const place = (layer: number) => `--n:${layer};--mm:${coins[layer].mm};--pile:${coins[layer].pile}`;
+
+// A loonie has eleven sides.
+const sides = (radius: number) =>
+  Array.from({ length: 11 }, (_, i) => {
+    const angle = (i / 11) * 2 * Math.PI;
+    return `${(radius * Math.sin(angle)).toFixed(2)},${(-radius * Math.cos(angle)).toFixed(2)}`;
+  }).join(" ");
+
+const jobs = examples.map(({ job, lines }, id) => ({ id, job, lines, layer: lines.length - 1 }));
+
+// What belongs to the checked job shows, takes its lit colour, and enters with its own animation.
+const picked = jobs
+  .map(
+    ({ id }) =>
+      `.sorter:has([value="${id}"]:checked) [data-job~="${id}"]{visibility:visible;opacity:1;color:var(--lit);transition:none;animation-name:var(--enter,none)}`,
+  )
+  .join("");
+---
+
+<style is:inline set:html={picked}></style>
+<div class="sorter">
+  <div class="jobs" role="radiogroup" aria-label="Example jobs">
+    {jobs.map(({ id, job, lines, layer }) => <label data-text={job}>
+      <input
+        type="radio"
+        name="example"
+        value={id}
+        checked={job === openingExample.job}
+        data-answer={`${layers[layer]}. ${lines[layer]}`}
+      />
+      <span>{job}</span>
+    </label>)}
+  </div>
+  <div class="machine">
+    <div class="works" aria-hidden="true">
+      <div class="rail"></div>
+      {coins.slice(0, -1).map(({ kind, pile }, layer) => <div
+        class:list={["slot", kind]}
+        style={place(layer)}
+        data-slot
+      >
+        {Array.from({ length: pile }, () => (
+          <i />
+        ))}
+      </div>)}
+      {jobs.map(({ id, layer }) => {
+        const { kind } = coins[layer];
+        return <div class:list={["coin", kind]} style={place(layer)} data-job={id} data-coin>
+          <svg viewBox="-50 -50 100 100" data-job={id}>
+            {kind === "loonie" ? (
+              <><polygon class="face" points={sides(50)} /><polygon class="rim" points={sides(43)} /></>
+            ) : (
+              <><circle class="face" r="50" /><circle class="rim" r="43" /></>
+            )}
+            {kind === "toonie" && <circle class="core" r="29" />}
+            <path class="mark" d="M0 -38V-25" />
+          </svg>
+        </div>;
+      })}
+    </div>
+    <ol role="list" aria-label="Layers">
+      {layers.map((name, layer) => <li style={`--n:${layer}`}>
+        <div
+          class="name"
+          data-name
+          data-job={jobs
+            .filter((job) => job.layer === layer)
+            .map(({ id }) => id)
+            .join(" ")}
+        >
+          {name}
+        </div>
+        <div class="lines">
+          {jobs.map(
+            ({ id, lines, layer: fits }) =>
+              lines[layer] && <p class:list={{ fits: layer === fits }} data-job={id}>
+                {lines[layer]}
+              </p>,
+          )}
+        </div>
+      </li>)}
+    </ol>
+  </div>
+  <p class="answer" role="status"></p>
+</div>
+
+<script>
+  // The coin and the lines are for the eyes. This says the answer to a screen reader.
+  const answer = document.querySelector<HTMLElement>(".sorter .answer")!;
+  document.querySelector(".sorter .jobs")!.addEventListener("change", (event) => {
+    answer.textContent = (event.target as HTMLInputElement).dataset.answer!;
+  });
+</script>
+
+<style>
+  .sorter {
+    display: contents;
+  }
+
+  /* The jobs */
+  .jobs {
+    display: grid;
+    align-content: start;
+    margin-top: var(--space-l);
+  }
+  label {
+    display: grid;
+    position: relative;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--step-1);
+    line-height: 1.25;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    label:hover {
+      color: var(--ink);
+    }
+  }
+  label:has(:checked) {
+    color: var(--gold);
+    font-weight: 600;
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+    z-index: 1;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  /* Semibold is wider. Its room is kept, so a job that is picked never wraps and moves the sorter. */
+  label span,
+  label::after {
+    grid-area: 1 / 1;
+  }
+  label::after {
+    content: attr(data-text) / "";
+    font-weight: 600;
+    visibility: hidden;
+  }
+  .answer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Lengths in pixels, because Firefox divides only lengths of the same unit (https://bugzilla.mozilla.org/1802744). */
+  @property --d {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --run {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --run-out {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --run-in {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --layer {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 1px;
+  }
+  /* A plain number, which a cubic-bezier needs: it takes no expression with the size of a container in it. */
+  @property --lead {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+  }
+
+  /* The machine. On a phone it stands on end: the coin comes down the rail, and the slots open off it to the right.
+     The coin moves as a real one does. It enters at --speed layers a second and gains --gain more each second, so it has come
+     --u layers after --t seconds. That is a parabola, and a cubic-bezier can be one exactly, so a layer's line appears at the
+     moment that the coin is there. --lead is how many layers the coin rolls before it reaches the first. */
+  .machine {
+    position: relative;
+    --px: 1.05px; /* for each millimetre of a coin */
+    --speed: 2.4;
+    --gain: 2.2;
+    --fall: 0.21s; /* until the coin lands, before it settles */
+    --lead: 1;
+    --rail-x: 18px; /* from the left; the coin's side of it reaches into the margin of the page */
+    --depth: 44px;
+  }
+  .works {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    clip-path: inset(0 -100vw); /* a coin comes in from behind the top edge */
+    --pitch: calc(100cqh / 6);
+  }
+  .slot,
+  .coin {
+    --d: calc(var(--mm) * var(--px));
+    position: absolute;
+  }
+  .rail {
+    position: absolute;
+    left: calc(var(--rail-x) - 3rem);
+    width: calc(3rem + 3px);
+    height: calc(5.5 * var(--pitch) + 17.25 * var(--px) + 3px);
+    border: solid var(--rail);
+    border-width: 0 3px 3px 0;
+  }
+  .slot {
+    left: var(--rail-x);
+    top: calc((var(--n) + 0.5) * var(--pitch) - var(--d) / 2 - 3px);
+    width: var(--depth);
+    height: calc(var(--d) + 6px);
+    background: var(--well);
+    border: 2px solid var(--rail);
+    border-left: 0;
+  }
+  .slot i {
+    display: none;
+  }
+  .coin {
+    visibility: hidden;
+    left: calc(var(--rail-x) + var(--depth) - 4px - var(--d));
+    top: calc((var(--n) + 0.5) * var(--pitch) - var(--d) / 2);
+    width: var(--d);
+    height: var(--d);
+    --run: calc(var(--u) * var(--pitch));
+    --from: 0 calc(-1 * var(--run));
+    --fall-x: calc(4px - var(--depth));
+    --fall-y: 0px;
+    animation:
+      var(--time) var(--downhill) backwards,
+      calc(1.5 * var(--fall)) linear calc(var(--time) - 0.03s) backwards; /* it tips over the edge before it is past it */
+  }
+  .coin,
+  .name,
+  .lines {
+    --u: calc(var(--lead) + var(--n));
+    --t: calc((sqrt(var(--speed) * var(--speed) + 2 * var(--gain) * var(--u)) - var(--speed)) / var(--gain));
+    --time: calc(var(--t) * 1s);
+    --half: calc(var(--speed) * var(--t) / var(--u) / 3);
+    --downhill: cubic-bezier(0.3333, var(--half), 0.6667, calc(0.3333 + var(--half)));
+  }
+  /* The coin that no slot takes coasts to rest over the last --coast layers, from the speed it has by then. */
+  .coin.misfit {
+    --coast: 0.9;
+    --run-out: calc(var(--coast) * var(--pitch));
+    --u: calc(var(--lead) + var(--n) - var(--coast));
+    --stop: calc(2s * var(--coast) / (var(--speed) + var(--gain) * var(--t)));
+    animation-duration: var(--time), var(--stop);
+    animation-delay: 0s, var(--time);
+  }
+  .misfit svg {
+    animation-duration: var(--time), var(--stop);
+    animation-delay: 0s, var(--time);
+    animation-timing-function: var(--downhill), cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+    --settle: calc(var(--dir) * -1rad * tan(atan2(var(--run-out), var(--d) / 2)));
+  }
+  .coin.misfit {
+    left: calc(var(--rail-x) - var(--d));
+    --fall-x: 0px;
+    --fall-y: calc(-1 * var(--coast) * var(--pitch));
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    rotate: 35deg;
+    /* A rolling coin turns as far as it travels. The tangent of the arctangent divides one length by another. */
+    --dir: -1;
+    --turn: calc(var(--dir) * -1rad * tan(atan2(var(--run), var(--d) / 2)));
+    --settle: -150deg;
+    animation:
+      var(--time) var(--downhill) backwards,
+      calc(1.5 * var(--fall)) var(--ease-out) var(--time) backwards;
+  }
+  .face {
+    fill: var(--metal);
+  }
+  .rim {
+    fill: none;
+    stroke: var(--well);
+    stroke-width: 2.5;
+    opacity: 0.35;
+  }
+  .core {
+    fill: var(--gold);
+  }
+  .mark {
+    stroke: var(--well);
+    stroke-width: 5;
+    opacity: 0.7;
+  }
+  .dime,
+  .nickel,
+  .quarter,
+  .toonie {
+    --metal: var(--nickel);
+  }
+  .loonie {
+    --metal: var(--gold);
+  }
+  .misfit {
+    --metal: var(--ink);
+  }
+
+  /* The layers. Every job's lines take their space, so nothing moves when the visitor picks another. */
+  ol {
+    display: grid;
+    grid-auto-rows: 1fr;
+    margin: 0;
+    padding: 0 0 0 calc(var(--rail-x) + var(--depth) + 14px);
+    list-style: none;
+  }
+  li {
+    padding-block: 0.35rem;
+    line-height: 1.3;
+  }
+  .name {
+    --lit: var(--gold);
+    font-weight: 600;
+    animation: 0.3s ease calc(var(--time) + var(--fall)) backwards; /* lights up as the coin lands */
+  }
+  .lines {
+    display: grid;
+  }
+  .lines p {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+    color: var(--lit);
+    --lit: var(--muted);
+    animation: 0.45s var(--ease-out) var(--time) backwards;
+  }
+  .lines .fits {
+    --lit: var(--gold);
+  }
+
+  @media (min-width: 45rem) {
+    .machine {
+      margin-top: var(--space-l);
+    }
+  }
+  @media (min-width: 60rem) {
+    /* Level, with the rail falling 45 mm in a metre from the left edge of the window. */
+    .jobs {
+      margin-top: 0;
+    }
+    label {
+      padding-block: 0.8rem;
+    }
+    .machine {
+      grid-column: 1 / -1;
+      margin-top: 4.75rem; /* the biggest coin rolls under the button */
+      container-type: inline-size;
+      --px: 2.15px;
+      --slope: 0.045;
+      --height: 174px;
+      --in: 28px; /* from the left of a layer to its slot */
+      --edge-in: calc((100vw - 100cqw) / 2); /* from the edge of the window to the first layer */
+      --start: calc(var(--edge-in) + 110px); /* from a coin out of sight to its place in the first layer */
+    }
+    .machine > * {
+      --pitch: calc(100cqw / 6);
+      --run-in: var(--start);
+      --layer: var(--pitch);
+      --lead: tan(atan2(var(--run-in), var(--layer)));
+    }
+    .works {
+      position: relative;
+      inset: auto;
+      height: var(--height);
+      clip-path: none;
+    }
+    .rail {
+      left: calc(-1 * var(--edge-in));
+      width: 100vw;
+      height: 3px;
+      border: 0;
+      background: var(--rail);
+      transform-origin: var(--edge-in) 0;
+      transform: skewY(atan(var(--slope)));
+    }
+    .slot {
+      --x: calc(var(--n) * var(--pitch) + var(--in));
+      left: var(--x);
+      top: calc(var(--x) * var(--slope));
+      bottom: 0;
+      width: calc(var(--d) + 10px);
+      height: auto;
+      border: 2px solid var(--rail);
+      border-top: 0;
+      clip-path: polygon(
+        0 0,
+        100% calc((var(--d) + 10px) * var(--slope)),
+        100% 100%,
+        0 100%
+      ); /* its mouth follows the rail */
+      display: flex;
+      flex-direction: column;
+      justify-content: end;
+      gap: 2px;
+      padding: 2px 3px;
+    }
+    .slot i {
+      display: block;
+      height: 6px;
+      border-radius: 1.5px;
+      background: var(--metal);
+      opacity: 0.55;
+    }
+    .coin {
+      --x: calc(var(--n) * var(--pitch) + var(--in) + 5px);
+      --rail-y: calc((var(--x) + var(--d) / 2) * var(--slope)); /* where the coin touches the rail */
+      --bottom: calc(4px + var(--pile) * 8px);
+      left: var(--x);
+      top: auto;
+      bottom: var(--bottom);
+      --from: calc(-1 * var(--run)) calc(-1 * var(--run) * var(--slope));
+      --fall-x: 0px;
+      --fall-y: calc(var(--rail-y) + var(--bottom) - var(--height));
+    }
+    .coin.misfit {
+      left: var(--x);
+      --bottom: calc(var(--height) - var(--rail-y));
+      --fall-x: calc(-1 * var(--coast) * var(--pitch));
+      --fall-y: calc(var(--fall-x) * var(--slope));
+    }
+    svg {
+      --dir: 1;
+      --settle: -90deg; /* what is left of its spin */
+    }
+    .misfit svg {
+      --settle: calc(var(--dir) * -1rad * tan(atan2(var(--run-out), var(--d) / 2)));
+    }
+    ol {
+      grid-auto-rows: auto;
+      grid-template-columns: repeat(6, 1fr);
+      padding: 0;
+      margin-top: var(--space-m);
+    }
+    li {
+      padding: 0 0.5rem 0 0;
+    }
+    .name {
+      margin-bottom: 0.25rem;
+    }
+  }
+  @media (min-width: 78rem) {
+    .name {
+      font-size: var(--step-1);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .coin {
+      --enter: roll, drop;
+    }
+    .coin.misfit {
+      --enter: roll, coast;
+    }
+    svg {
+      --enter: turn, settle;
+    }
+    .name {
+      --enter: light;
+      transition: color 0.25s ease;
+    }
+    .lines p {
+      --enter: appear;
+      transition:
+        opacity 0.15s ease,
+        visibility 0.15s;
+    }
+    label {
+      transition:
+        color 0.2s ease,
+        font-weight 0.2s ease;
+    }
+  }
+  @keyframes roll {
+    from {
+      translate: var(--from);
+    }
+  }
+  /* Gravity, and then one rebound with a quarter of the speed: a sixteenth of the height, for half of the time. */
+  @keyframes drop {
+    from {
+      transform: translate(var(--fall-x), var(--fall-y));
+      animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+    }
+    66.67% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+    }
+    83.33% {
+      transform: translate(calc(var(--fall-x) / 16), calc(var(--fall-y) / 16));
+      animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+    }
+  }
+  @keyframes coast {
+    from {
+      transform: translate(var(--fall-x), var(--fall-y));
+      animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+    }
+  }
+  @keyframes turn {
+    from {
+      transform: rotate(var(--turn));
+    }
+  }
+  @keyframes settle {
+    from {
+      rotate: calc(35deg + var(--settle));
+    }
+  }
+  @keyframes light {
+    from {
+      color: var(--ink);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(0.35em);
+    }
+  }
+</style>

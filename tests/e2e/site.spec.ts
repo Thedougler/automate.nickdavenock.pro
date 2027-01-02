@@ -21,12 +21,12 @@ test("the first screen says what Nick does, where and what it costs, with no err
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Never think about that job again");
   await expect(
     page.getByText(
-      `I'm Nick. I help small businesses in ${towns[0]}, ${towns[1]} and ${towns[2]} get repetitive jobs to look after ` +
-        "themselves. Sometimes that takes software, sometimes a simple timer. Often it doesn't need AI.",
+      `I'm Nick, an AI and automation consultant for small businesses in ${towns[0]}, ${towns[1]} and ${towns[2]}. I find ` +
+        "the simplest thing that gets a job to look after itself.",
       { exact: true },
     ),
   ).toBeVisible();
-  await expect(page.getByText(`Then ${rate}, with a cap you agree first.`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Then ${rate}, up to a cap you agree to first.`, { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -36,6 +36,42 @@ test("on a phone the heading, the action and the rate show without scrolling", a
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   await expect(action(page)).toBeInViewport({ ratio: 1 });
   await expect(page.getByText(`Then ${rate}`)).toBeInViewport({ ratio: 1 });
+});
+
+test("on a phone the jobs and all the layers fit on one screen together", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const jobs = (await page.getByRole("radiogroup", { name: "Example jobs" }).boundingBox())!;
+  const layers = (await page.getByRole("list", { name: "Layers" }).boundingBox())!;
+  expect(layers.y, "the layers come after the jobs").toBeGreaterThanOrEqual(jobs.y + jobs.height);
+  // What the browser's own bars leave of the 844.
+  expect(layers.y + layers.height - jobs.y).toBeLessThanOrEqual(700);
+});
+
+test("on a desktop the whole first screen shows without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Never think about that job again" })).toBeInViewport({ ratio: 1 });
+  const jobs = (await page.getByRole("radiogroup", { name: "Example jobs" }).boundingBox())!;
+  expect(jobs.x, "the jobs are at the right").toBeGreaterThan(720);
+  expect(jobs.y + jobs.height, "and above the sorter").toBeLessThan(
+    (await page.locator("[data-slot]").first().boundingBox())!.y,
+  );
+});
+
+// On a phone a slot lies on its side.
+test("the slots are as wide as the coins they take: a dime, nickel, quarter, loonie and toonie", async ({ page }) => {
+  await page.goto("/");
+  const gaps = await page.locator("[data-slot]").evaluateAll((slots) => {
+    const upright = slots[0].getBoundingClientRect().height > slots[0].getBoundingClientRect().width;
+    return slots.map((slot) => (upright ? slot.getBoundingClientRect().width : slot.getBoundingClientRect().height));
+  });
+  const MM = [18.03, 21.2, 23.88, 26.5, 28];
+  // Each has the same room beside its coin, so the differences between them have the true ratios.
+  const scale = (gaps[4] - gaps[0]) / (MM[4] - MM[0]);
+  const room = gaps[0] - MM[0] * scale;
+  expect(room / gaps[0], "the room beside the smallest coin").toBeLessThan(0.35);
+  for (const [i, gap] of gaps.entries()) expect(gap).toBeCloseTo(MM[i] * scale + room, 1);
 });
 
 test("the action leads to an address to email", async ({ page }) => {

@@ -17,36 +17,66 @@ export const reply = `I'll get back to you ${replyTime}.`;
 // The region the towns are in, by the name people search for.
 const region = "the Comox Valley";
 
-// What the first screen says: the promise, the offer in one sentence, and how Nick goes about it.
+// What the first screen says: the promise, and who Nick is and what he does about it.
 export const promise = "Never think about that job again";
-const offerIn = (place: string) => `I help small businesses in ${place} get repetitive jobs to look after themselves.`;
-export const offer = offerIn(townList);
-export const approach = "Sometimes that takes software, sometimes a simple timer. Often it doesn't need AI.";
+export const offer = `I'm Nick, an AI and automation consultant for small businesses in ${townList}. I find the simplest thing that gets a job to look after itself.`;
 
 // What a search result and a shared link say. They show about 60 characters of the title and 160 of the description.
-export const title = `Small-business automation in ${towns[0]} and ${region}`;
-export const description = `${offerIn(region)} I work in ${townList}. The first visit is free.`;
+export const title = `AI and automation consultant, ${towns[0]} and ${region}`;
+export const description = `I help small businesses in ${region} get repetitive jobs to look after themselves. I work in ${townList}. The first visit is free.`;
 
-// Jobs with Nick's answer to each. They show how he thinks, and none describes a client.
+// The layers, from the simplest up, and then what remains when none of them can do the job.
+export const layers = ["Change the setup", "A device", "A setting", "Software", "AI", "None of them"];
+
+// Jobs, each with a line for every layer up to the one that fits: why the earlier ones fall short, and last why this one
+// works. They show how Nick thinks, and none describes a client.
 export const examples = [
+  { job: "Notice that stock is low", lines: ["Two bins. When the front one is empty, reorder."] },
+  {
+    job: "Turn off the lights and signs",
+    lines: ["Someone still has to remember.", "A timer. No software to break."],
+  },
   {
     job: "Remind customers about appointments",
-    answer: "Turn on what you have",
-    why: "Many booking tools already do it",
+    lines: [
+      "A note still needs someone to read it.",
+      "It can't know who's booked.",
+      "Your booking tool may already do it. Turn it on.",
+    ],
   },
   {
     job: "Copy web orders into the accounts",
-    answer: "Ordinary software, no AI",
-    why: "The fields are the same every time",
+    lines: [
+      "Someone still types them in.",
+      "No device can read an order.",
+      "Your two programs don't talk.",
+      "The fields are the same every time, so fixed rules can copy them.",
+    ],
   },
-  { job: "Switch off the lights and signs at closing", answer: "A timer", why: "No software to break" },
-  { job: "Answer customer emails", answer: "AI can draft, you still check", why: "That's help, not automation" },
+  {
+    job: "Type in supplier invoices",
+    lines: [
+      "Someone still types them in.",
+      "No device can read an invoice.",
+      "Your accounts can't read them.",
+      "Every supplier's looks different.",
+      "AI reads them. Fixed rules check that the totals add up.",
+    ],
+  },
   {
     job: "Price custom work from photos",
-    answer: "Keep doing it yourself",
-    why: "One bad quote can wipe out the savings",
+    lines: [
+      "Every job is different.",
+      "Every job is different.",
+      "Nothing you own can judge it.",
+      "No rule covers it.",
+      "It can guess, and be wrong.",
+      "Keep doing it yourself. One bad quote can wipe out the savings.",
+    ],
   },
 ];
+// The one that is picked when the page opens.
+export const openingExample = examples[3];
 
 // Nick's own systems, as proof of what he can do. He chose these five and their order. PRODUCT.md, "Own systems", has the
 // limit of each claim.

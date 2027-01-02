@@ -1,14 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
 import BookAction from "../components/BookAction.astro";
-import ByHand from "../components/ByHand.astro";
 import Contact from "../components/Contact.astro";
-import Examples from "../components/Examples.astro";
 import Hero from "../components/Hero.astro";
 import OwnSystems from "../components/OwnSystems.astro";
 import Section from "../components/Section.astro";
 import Steps from "../components/Steps.astro";
-import { description, offer, promise, rate, title, townList } from "../data/site";
+import { description, layers, offer, openingExample, promise, rate, title, townList } from "../data/site";
 
 const canonical = new URL("/", Astro.site);
 ---
@@ -24,23 +22,16 @@ const canonical = new URL("/", Astro.site);
     <meta property="og:image" content={new URL("/og.png", Astro.site)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${promise}. ${offer}`} />
+    <meta
+      property="og:image:alt"
+      content={`${promise}. ${offer} A coin sorter drops the job "${openingExample.job}" into "${layers[openingExample.lines.length - 1]}".`}
+    />
     <meta name="twitter:card" content="summary_large_image" />
   </Fragment>
   <main>
     <Hero />
-    <ByHand />
-    <Examples />
     <OwnSystems />
     <Steps />
-    <Section id="chatgpt" title="Already asked ChatGPT?">
-      <div class="prose">
-        <p>
-          It'll usually tell you yes. It won't always tell you when the result would be slow, unreliable or dearer than
-          doing it by hand. I will, and I'll tell you what would work instead.
-        </p>
-      </div>
-    </Section>
     <Section id="cost" title="What it costs">
       <div class="prose">
         <p>The first visit and the written answer are free.</p>

@@ -13,7 +13,7 @@ const phone = (page: Page) => page.getByLabel("Phone number", { exact: true });
 const mail = (page: Page) => page.getByLabel("Email address", { exact: true });
 const job = (page: Page) => page.getByLabel("Which job eats up your time?");
 const send = (page: Page) => page.getByRole("button", { name: "Send message" });
-const status = (page: Page) => page.getByRole("status");
+const status = (page: Page) => page.locator("form").getByRole("status");
 /** Every promise of an answer that a visitor can see, wherever it is on the page. */
 const promises = (page: Page) => page.getByText(replyTime).filter({ visible: true });
 

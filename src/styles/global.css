@@ -74,8 +74,7 @@ h2 {
   font-size: var(--step-3);
   letter-spacing: -0.03em;
 }
-h3,
-.title {
+h3 {
   font-size: var(--step-2);
   font-weight: 600;
   line-height: 1.25;
@@ -138,10 +137,10 @@ a:hover {
   .button {
     transition:
       background-color 150ms,
-      transform 150ms var(--ease-out);
+      scale 200ms var(--ease-out);
   }
   .button:active {
-    transform: translateY(1px);
+    scale: 0.97;
   }
 }
 

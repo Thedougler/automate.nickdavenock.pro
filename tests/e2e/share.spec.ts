@@ -2,8 +2,11 @@
 import { expect, test } from "@playwright/test";
 import { towns } from "../../src/data/site";
 
-test(`the title and the description name ${towns[0]} and the Comox Valley`, async ({ page }) => {
+test(`the title says what Nick is, and the title and the description name ${towns[0]} and the Comox Valley`, async ({
+  page,
+}) => {
   await page.goto("/");
+  expect(await page.title()).toMatch(/^AI and automation consultant, /);
   const description = await page.locator("meta[name=description]").getAttribute("content");
   for (const text of [await page.title(), description]) {
     expect(text).toContain(towns[0]);

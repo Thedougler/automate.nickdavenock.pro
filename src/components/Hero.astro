@@ -1,28 +1,28 @@
 ---
 import BookAction from "./BookAction.astro";
-import Dial from "./Dial.astro";
-import { approach, offer, promise, rate } from "../data/site";
+import Sorter from "./Sorter.astro";
+import { offer, promise, rate } from "../data/site";
 ---
 
-<!-- The first screen. On a phone everything a visitor needs comes before the dial. -->
+<!-- The first screen. On a phone everything a visitor needs comes before the sorter. -->
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap">
-    <div>
+    <div class="offer">
       <h1 id="hero-title">{promise}</h1>
-      <p class="offer">I'm Nick. {offer} {approach}</p>
-      <BookAction note={`Then ${rate}, with a cap you agree first.`} />
+      <p>{offer}</p>
+      <BookAction note={`Then ${rate}, up to a cap you agree to first.`} />
     </div>
-    <Dial />
+    <Sorter />
   </div>
 </section>
 
 <style>
   .hero {
-    padding-top: clamp(2.5rem, 5vw, 4.5rem); /* the next section has the space between the two */
+    padding-top: clamp(2.5rem, 4vw, 3.5rem); /* the next section has the space between the two */
+    overflow-x: clip; /* the rail runs in from the edge of the window */
   }
   .wrap {
     display: grid;
-    gap: var(--space-l);
   }
   h1 {
     max-width: 11ch;
@@ -31,18 +31,31 @@ import { approach, offer, promise, rate } from "../data/site";
     letter-spacing: -0.04em;
     line-height: 0.98;
   }
-  .offer {
+  .offer > p {
     max-width: 52ch;
     margin-top: var(--space-m);
     font-size: var(--step-1);
     line-height: 1.45;
     color: var(--muted);
   }
+  /* The jobs beside the layers. */
+  @media (min-width: 45rem) {
+    .wrap {
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--space-xl);
+    }
+    .offer {
+      grid-column: 1 / -1;
+    }
+  }
+  /* The jobs beside the text, over the sorter. */
   @media (min-width: 60rem) {
     .wrap {
-      grid-template-columns: minmax(0, 1fr) 24rem;
-      align-items: center;
-      column-gap: var(--space-xl);
+      grid-template-columns: minmax(0, 1fr) 25rem;
+      column-gap: var(--space-l);
+    }
+    .offer {
+      grid-column: 1;
     }
   }
 </style>
