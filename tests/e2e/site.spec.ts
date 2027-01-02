@@ -57,32 +57,39 @@ test("an unknown address answers 404 with a way back to the home page", async ({
 });
 
 for (const path of PAGES) {
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`${path} has no accessibility problem in ${colorScheme} mode`, async ({ page }) => {
-      // At rest: text that is still moving can read as low contrast.
-      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await page.goto(path);
-      await expectAccessible(page);
-    });
-  }
+  test(`${path} has no accessibility problem`, async ({ page }) => {
+    // At rest: text that is still moving can read as low contrast.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(path);
+    await expectAccessible(page);
+  });
 
-  test(`${path} doesn't scroll sideways at 320 pixels`, async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 700 });
+  test(`${path} doesn't scroll sideways at any size`, async ({ page }) => {
     await page.goto(path);
     await expectNoSidewaysScrolling(page);
   });
 
-  test(`${path} is dark when the visitor's system is`, async ({ page }) => {
-    const lightness = () =>
-      page.evaluate(() => {
-        const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
-        return (r + g + b) / 3;
-      });
-    await page.emulateMedia({ colorScheme: "light" });
+  test(`${path} looks the same whether the visitor's system is light or dark`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto(path);
-    expect(await lightness()).toBeGreaterThan(200);
+    const light = await page.screenshot({ fullPage: true });
     await page.emulateMedia({ colorScheme: "dark" });
-    expect(await lightness()).toBeLessThan(50);
+    expect(light.equals(await page.screenshot({ fullPage: true })), "the two pictures are equal").toBe(true);
+    // What the browser draws itself, such as a scroll bar, is for a dark page in both.
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+  });
+
+  test(`${path} is in Canadian English, and in one typeface from the site itself`, async ({ page }) => {
+    const fonts: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "font") fonts.push(request.url());
+    });
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en-CA");
+    expect(fonts).toHaveLength(1);
+    expect(new URL(fonts[0]).origin).toBe(new URL(page.url()).origin);
+    const loaded = () => page.evaluate(() => [...document.fonts].map((f) => [f.family, f.display]));
+    expect(await loaded()).toEqual([["Host Grotesk Variable", "optional"]]);
   });
 }
 

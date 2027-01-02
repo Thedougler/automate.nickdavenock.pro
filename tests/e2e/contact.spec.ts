@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { email, replyTime } from "../../src/data/site";
-import { expectAccessible, expectNoSidewaysScrolling } from "./checks";
+import { contrast, expectAccessible, expectNoSidewaysScrolling } from "./checks";
 
 const REPLY = `I'll get back to you ${replyTime}.`;
 const SENT = `Thanks, your message is on its way. ${REPLY}`;
@@ -202,14 +202,39 @@ const STATES: Record<string, (page: Page) => Promise<unknown>> = {
 };
 
 for (const [state, reach] of Object.entries(STATES)) {
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`${state} has no accessibility problem in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await open(page);
-      await reach(page);
-      await expectAccessible(page);
-      await page.setViewportSize({ width: 320, height: 700 });
-      await expectNoSidewaysScrolling(page);
-    });
-  }
+  test(`${state} has no accessibility problem`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await reach(page);
+    await expectAccessible(page);
+    await expectNoSidewaysScrolling(page);
+  });
 }
+
+// axe reads the contrast of text alone.
+test("the edge of a field stands out, right or wrong, and a problem isn't the gold of a button", async ({ page }) => {
+  await open(page);
+  await send(page).click();
+  await mail(page).focus();
+  const look = await page.evaluate(() => {
+    const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+    return {
+      ground: getComputedStyle(document.body).backgroundColor,
+      well: style("#c-email").backgroundColor,
+      button: style("button").backgroundColor,
+      problem: style("#c-name-problem").color,
+      marks: {
+        right: style("#c-email").borderTopColor,
+        wrong: style("#c-name").borderTopColor,
+        focus: style("#c-email").outlineColor,
+      },
+    };
+  });
+  for (const [mark, color] of Object.entries(look.marks)) {
+    for (const ground of [look.ground, look.well]) {
+      expect(contrast(color, ground), `${mark}: ${color} on ${ground}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(color, mark).not.toBe(look.button);
+  }
+  expect(look.problem).toBe(look.marks.wrong);
+});

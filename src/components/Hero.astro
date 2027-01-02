@@ -4,8 +4,8 @@ import Dial from "./Dial.astro";
 import { approach, offer, promise, rate } from "../data/site";
 ---
 
-<!-- The first screen, on the navy band. On a phone everything a visitor needs comes before the dial. -->
-<section class="hero band" aria-labelledby="hero-title">
+<!-- The first screen. On a phone everything a visitor needs comes before the dial. -->
+<section class="hero" aria-labelledby="hero-title">
   <div class="wrap">
     <div>
       <h1 id="hero-title">{promise}</h1>
@@ -18,7 +18,7 @@ import { approach, offer, promise, rate } from "../data/site";
 
 <style>
   .hero {
-    padding-block: clamp(2.5rem, 7vw, 6.5rem);
+    padding-top: clamp(2.5rem, 5vw, 4.5rem); /* the next section has the space between the two */
   }
   .wrap {
     display: grid;
@@ -32,10 +32,11 @@ import { approach, offer, promise, rate } from "../data/site";
     line-height: 0.98;
   }
   .offer {
-    max-width: 44ch;
+    max-width: 52ch;
     margin-top: var(--space-m);
     font-size: var(--step-1);
-    line-height: 1.5;
+    line-height: 1.45;
+    color: var(--muted);
   }
   @media (min-width: 60rem) {
     .wrap {

@@ -107,14 +107,14 @@ const reach = [
     }
   }
   label {
-    font-weight: 550;
+    font-weight: 600;
   }
   input,
   textarea {
     font: inherit;
     color: var(--ink);
-    background: var(--bg);
-    border: 1px solid var(--field);
+    background: var(--well);
+    border: 1px solid var(--edge);
     border-radius: var(--radius);
     padding: 0.75em 0.9em;
     width: 100%;
@@ -125,8 +125,15 @@ const reach = [
   }
   input:focus-visible,
   textarea:focus-visible {
-    outline-offset: -1px;
+    outline-offset: 2px; /* leaves the edge of a wrong field in sight */
     border-radius: var(--radius);
+  }
+  /* The browser paints a field that it filled in over the background, and only a shadow covers that.
+     https://developer.mozilla.org/en-US/docs/Web/CSS/:autofill */
+  :is(input, textarea):autofill {
+    box-shadow: inset 0 0 0 100vmax var(--well);
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
   }
   textarea {
     display: block;
@@ -134,7 +141,8 @@ const reach = [
     min-height: 9rem;
   }
   :is(input, textarea)[aria-invalid="true"] {
-    border-color: var(--danger);
+    border: 2px solid var(--danger);
+    padding: calc(0.75em - 1px) calc(0.9em - 1px); /* the thicker edge doesn't move the text */
   }
   .problem,
   .note {

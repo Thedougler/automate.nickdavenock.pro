@@ -8,7 +8,7 @@ test("the preview image shows the first screen as it is", async ({ page }) => {
   await openForPicture(page);
   await page.addStyleTag({
     content: `
-      .hero { position: fixed; inset: 0; z-index: 1; display: grid; align-items: center }
+      .hero { position: fixed; inset: 0; z-index: 1; display: grid; align-items: center; padding: 0; background: var(--ground) }
       .hero .wrap { width: calc(100% - 7rem) } /* apps cut a little off the sides */
       .hero .action { display: none }`,
   });

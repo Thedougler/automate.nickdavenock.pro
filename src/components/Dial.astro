@@ -53,28 +53,28 @@ const hours = Array.from({ length: 12 }, (_, i) => (i + 1) * 2);
   }
   .pins {
     fill: none;
-    stroke: var(--line);
+    stroke: var(--rail);
     stroke-width: 24;
     stroke-dasharray: 6.4 3.6;
     stroke-dashoffset: -1.8;
   }
   .pins.pushed-in {
-    stroke: var(--ink);
+    stroke: var(--nickel);
   }
   .rim {
     fill: none;
-    stroke: var(--line);
+    stroke: var(--rail);
     stroke-width: 1.5;
   }
   text {
     fill: var(--muted);
     font-size: 19px;
-    font-weight: 550;
+    font-weight: 600;
     text-anchor: middle;
     dominant-baseline: central;
   }
   .arrow {
-    fill: var(--ink);
+    fill: var(--nickel);
   }
   /* The page's one motion: as the page opens, the dial clicks round the last two hours to where it stands. */
   @media (prefers-reduced-motion: no-preference) {

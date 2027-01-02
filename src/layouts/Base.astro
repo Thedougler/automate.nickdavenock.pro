@@ -10,7 +10,7 @@ const { title, description } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,8 +20,7 @@ const { title, description } = Astro.props;
       <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
     ))}
     <style set:html={fontFaces} is:inline></style>
-    <meta name="theme-color" content="#14307a" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#122a68" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0d4a3a" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <slot name="head" />
   </head>
