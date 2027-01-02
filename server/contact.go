@@ -234,6 +234,7 @@ func parseUnsent(page []byte) (*template.Template, error) {
 	return t, nil
 }
 
+// decodeContact reads either kind of post into valid UTF-8, which splitText needs. JSON decoding already gives that.
 func decodeContact(r *http.Request) (in contactInput, isForm bool, err error) {
 	if mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mediaType == "application/json" {
 		err = json.NewDecoder(r.Body).Decode(&in)
@@ -242,8 +243,8 @@ func decodeContact(r *http.Request) (in contactInput, isForm bool, err error) {
 	if err := r.ParseForm(); err != nil {
 		return in, true, err
 	}
-	f := r.PostForm
-	in.Name, in.Phone, in.Email, in.Job, in.Website = f.Get("name"), f.Get("phone"), f.Get("email"), f.Get("job"), f.Get("website")
+	text := func(field string) string { return strings.ToValidUTF8(r.PostForm.Get(field), "\uFFFD") }
+	in.Name, in.Phone, in.Email, in.Job, in.Website = text("name"), text("phone"), text("email"), text("job"), text("website")
 	return in, true, nil
 }
 
@@ -254,6 +255,17 @@ type alertmanagerAlert struct {
 	EndsAt      time.Time         `json:"endsAt"`
 }
 
+// ntfy, which takes an alert to Nick's phone, refuses a message of more than ntfyLimit bytes, and by then the visitor has
+// read that it was sent. ntfyReserve is room for the number of a part, and for the alert route of Thedougler/homelab-ops,
+// which puts a blank line after the summary and cuts what is over 4,000 bytes.
+// Context7: /binwiederhier/ntfy, "message-size-limit"
+const (
+	ntfyLimit   = 4096
+	ntfyReserve = 512
+)
+
+// deliver sends the message as one alert, or as numbered parts when it is too long for one. All parts go in one request,
+// so Alertmanager accepts the whole message or none of it.
 func (c *contactRelay) deliver(ctx context.Context, id string, in contactInput) error {
 	if c.alertmanager == "" {
 		return errors.New("no Alertmanager is configured")
@@ -265,13 +277,24 @@ func (c *contactRelay) deliver(ctx context.Context, id string, in contactInput) 
 		}
 	}
 	now := c.now().UTC()
-	body, err := json.Marshal([]alertmanagerAlert{{
-		Labels:      map[string]string{"alertname": "AutomateContact", "severity": "contact", "contact_id": id},
-		Annotations: map[string]string{"summary": summary, "description": in.Job},
-		StartsAt:    now,
-		// The route sends it once. After this it expires by itself.
-		EndsAt: now.Add(10 * time.Minute),
-	}})
+	parts := splitText(in.Job, ntfyLimit-ntfyReserve-len(summary))
+	alerts := make([]alertmanagerAlert, len(parts))
+	for i, part := range parts {
+		partSummary, partID := summary, id
+		if len(parts) > 1 {
+			// The route sends one notification for each contact_id, in any order.
+			partSummary = fmt.Sprintf("%s, part %d of %d", summary, i+1, len(parts))
+			partID = fmt.Sprintf("%s-%d", id, i+1)
+		}
+		alerts[i] = alertmanagerAlert{
+			Labels:      map[string]string{"alertname": "AutomateContact", "severity": "contact", "contact_id": partID},
+			Annotations: map[string]string{"summary": partSummary, "description": part},
+			StartsAt:    now,
+			// The route sends it once. After this it expires by itself.
+			EndsAt: now.Add(10 * time.Minute),
+		}
+	}
+	body, err := json.Marshal(alerts)
 	if err != nil {
 		return fmt.Errorf("write the alert: %w", err)
 	}
@@ -289,6 +312,24 @@ func (c *contactRelay) deliver(ctx context.Context, id string, in contactInput) 
 		return fmt.Errorf("the relay answered %d", res.StatusCode) // not its text, which could repeat the message
 	}
 	return nil
+}
+
+// splitText cuts valid UTF-8 into parts of at most size bytes that join up to s again. It cuts after a space or a line
+// break when the second half of a part has one, and never inside a character.
+func splitText(s string, size int) []string {
+	var parts []string
+	for len(s) > size {
+		cut := size
+		for !utf8.RuneStart(s[cut]) {
+			cut--
+		}
+		if i := strings.LastIndexAny(s[:cut], " \n"); i >= size/2 {
+			cut = i + 1
+		}
+		parts = append(parts, s[:cut])
+		s = s[cut:]
+	}
+	return append(parts, s)
 }
 
 // oneLine keeps a value as it was typed, on one line.
