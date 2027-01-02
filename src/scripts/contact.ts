@@ -41,17 +41,17 @@ export function initContact(form: HTMLFormElement, replyNote: HTMLElement): void
   const control = (field: Field) => part<HTMLInputElement | HTMLTextAreaElement>(`[name="${field}"]`);
   const status = part("[data-status]");
   const otherWay = part("[data-other-way]");
+  const confirmation = part("[data-confirmation]");
   const website = part<HTMLInputElement>('[name="website"]');
   const button = part('button[type="submit"]');
-  let started = Date.now();
+  const started = Date.now();
 
   const say = (text: string, failed = false, offerEmail = false) => {
     status.textContent = text;
     status.toggleAttribute("data-failed", failed);
     otherWay.hidden = !offerEmail;
-    // Nobody answers a message that wasn't sent, so the note stays away until one is. It keeps its space, so that the form
-    // doesn't jump.
-    if (failed) replyNote.style.visibility = "hidden";
+    // Nobody answers a message that couldn't be sent. The note keeps its space, so that the form doesn't jump.
+    if (offerEmail) replyNote.style.visibility = "hidden";
   };
   const read = () => Object.fromEntries(FIELDS.map((field) => [field, control(field).value])) as Record<Field, string>;
   const isMarked = (field: Field) => control(field).getAttribute("aria-invalid") === "true";
@@ -99,9 +99,14 @@ export function initContact(form: HTMLFormElement, replyNote: HTMLElement): void
       const answer = (await response.json().catch(() => ({}))) as { message?: string; problems?: Problems };
       if (response.ok && answer.message) {
         form.reset();
-        started = Date.now();
-        replyNote.style.visibility = "";
-        say(`${answer.message} ${replyNote.textContent}`);
+        form.dataset.sent = "";
+        replyNote.style.visibility = "hidden"; // the confirmation says it
+        say("");
+        confirmation.textContent = `${answer.message} ${replyNote.textContent}`;
+        confirmation.hidden = false;
+        // It is at the top of the form, and the visitor is at the end.
+        form.closest("section")!.scrollIntoView();
+        confirmation.focus({ preventScroll: true });
       } else {
         show(answer.problems ?? {});
         say(

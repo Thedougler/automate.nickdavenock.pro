@@ -96,8 +96,10 @@ a {
   text-decoration-thickness: 2px;
   text-underline-offset: 0.22em;
 }
-a:hover {
-  color: var(--gold);
+@media (hover: hover) {
+  a:hover {
+    color: var(--gold);
+  }
 }
 /* A link that stands alone, not in a sentence, is at least 24px tall to press. */
 .tap {
@@ -127,9 +129,11 @@ a:hover {
   color: var(--on-gold);
   text-decoration: none;
 }
-.button:hover {
-  color: var(--on-gold);
-  background: color-mix(in oklab, var(--gold) 84%, white);
+@media (hover: hover) {
+  .button:hover {
+    color: var(--on-gold);
+    background: color-mix(in oklab, var(--gold) 84%, white);
+  }
 }
 .button:focus-visible {
   border-radius: var(--pill);

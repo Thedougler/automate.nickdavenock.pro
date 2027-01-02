@@ -9,7 +9,7 @@ export async function expectAccessible(page: Page) {
 }
 
 export async function expectNoSidewaysScrolling(page: Page) {
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 390, 768, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

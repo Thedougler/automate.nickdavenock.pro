@@ -13,6 +13,8 @@ const reach = (page: Page) => page.getByLabel("Phone number or email address", {
 const job = (page: Page) => page.getByLabel("Which job eats up your time?");
 const send = (page: Page) => page.getByRole("button", { name: "Send message" });
 const status = (page: Page) => page.locator("form").getByRole("status");
+/** What takes the place of the form once the message is sent. */
+const sent = (page: Page) => page.locator("form").getByText(SENT, { exact: true });
 /** Every promise of an answer that a visitor can see, wherever it is on the page. */
 const promises = (page: Page) => page.getByText(replyTime).filter({ visible: true });
 
@@ -56,9 +58,13 @@ test("a visitor sends a message with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(send(page)).toBeFocused(); // and not the field that only bots fill in
   await page.keyboard.press("Enter");
-  await expect(status(page)).toHaveText(SENT);
-  await expect(name(page)).toHaveValue("");
-  await expect(send(page)).toBeFocused();
+  await expect(sent(page)).toBeVisible();
+  // The answer takes the place of the form, where the visitor sees it.
+  await expect(sent(page)).toBeFocused();
+  await expect(sent(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("heading", { name: "Book a free visit" })).toBeInViewport({ ratio: 1 });
+  for (const part of [name(page), reach(page), job(page), send(page)]) await expect(part).toBeHidden();
+  await expect(promises(page)).toHaveCount(1);
 });
 
 test("a problem is named beside its field until it is put right", async ({ page }) => {
@@ -72,6 +78,7 @@ test("a problem is named beside its field until it is put right", async ({ page 
   // Enter in a field that is wrong moves no focus, so the answer has to say it.
   await name(page).press("Enter");
   await expect(status(page)).toHaveText("Your message isn't sent yet. Check the notes under the fields.");
+  await expect(promises(page)).toHaveCount(1); // the visitor can still put it right
   await name(page).fill("Ada");
   await reach(page).fill("ada@example.com");
   await expect(page.locator("[aria-invalid=true]")).toHaveCount(1);
@@ -79,7 +86,7 @@ test("a problem is named beside its field until it is put right", async ({ page 
   await job(page).fill("Invoices");
   await expect(status(page)).toHaveText("");
   await send(page).click();
-  await expect(status(page)).toHaveText(SENT);
+  await expect(sent(page)).toBeVisible();
 });
 
 test('"Sent" waits for the server\'s answer, and a second press sends nothing', async ({ page }) => {
@@ -97,7 +104,7 @@ test('"Sent" waits for the server\'s answer, and a second press sends nothing', 
   await expect(status(page)).toHaveText("Sending…");
   await send(page).press("Enter");
   answer();
-  await expect(status(page)).toHaveText(SENT);
+  await expect(sent(page)).toBeVisible();
   expect(requests).toBe(1);
 });
 
@@ -138,8 +145,8 @@ test("after a failure, nothing promises an answer until a second try is sent", a
   await expect(status(page)).toHaveText("Sending…");
   await expect(promises(page)).toHaveCount(0);
   accept();
-  await expect(status(page)).toHaveText(SENT);
-  await expect(promises(page)).toHaveCount(2); // beside the form, and in the confirmation
+  await expect(sent(page)).toBeVisible();
+  await expect(promises(page)).toHaveCount(1);
 });
 
 test.describe("without JavaScript", () => {
@@ -160,7 +167,7 @@ test.describe("without JavaScript", () => {
     await fill(page, FAILING_JOB);
     await reach(page).fill("555-0123");
     await send(page).click();
-    await expect(page.getByRole("alert")).toHaveText("Enter a phone number of 10 to 15 digits, with its area code.");
+    await expect(page.getByRole("alert")).toHaveText("Your message isn't sent yet. Check the notes under the fields.");
     await expect(page.getByRole("alert")).toBeFocused();
     await expect(reach(page)).toHaveAccessibleDescription(
       "Enter a phone number of 10 to 15 digits, with its area code.",
@@ -178,6 +185,34 @@ test.describe("without JavaScript", () => {
   });
 });
 
+test("nothing on the page shifts when a message fails or is sent", async ({ page }) => {
+  let fails = true;
+  await page.route("/api/contact", (route) =>
+    fails ? route.abort() : route.fulfill({ json: { message: "Thanks, your message is on its way." } }),
+  );
+  await open(page);
+  // Each shift, also right after a press, which the Web Vital leaves out.
+  // https://developer.mozilla.org/en-US/docs/Web/API/LayoutShift/hadRecentInput
+  await page.evaluate(() => {
+    const shifts: number[] = [];
+    Object.assign(window, { shifts });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) shifts.push((entry as unknown as { value: number }).value);
+    }).observe({ type: "layout-shift" });
+  });
+  await fill(page);
+  await send(page).click();
+  await expect(status(page)).toHaveAttribute("data-failed");
+  fails = false;
+  await send(page).click();
+  await expect(sent(page)).toBeInViewport({ ratio: 1 });
+  const shifts = await page.evaluate(async () => {
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
+    return (window as unknown as { shifts: number[] }).shifts;
+  });
+  expect(shifts).toEqual([]);
+});
+
 /** The states of the form that a visitor sees after they press the button. */
 const STATES: Record<string, (page: Page) => Promise<unknown>> = {
   "the form with its problems": async (page) => {
@@ -189,6 +224,14 @@ const STATES: Record<string, (page: Page) => Promise<unknown>> = {
     await fill(page, FAILING_JOB);
     await send(page).click();
     await expect(status(page)).toHaveText(FAILED);
+  },
+  "the form after a message is sent": async (page) => {
+    await page.route("/api/contact", (route) =>
+      route.fulfill({ json: { message: "Thanks, your message is on its way." } }),
+    );
+    await fill(page);
+    await send(page).click();
+    await expect(sent(page)).toBeFocused();
   },
   "the page of problems": post,
   "the page of a failure": async (page) => {

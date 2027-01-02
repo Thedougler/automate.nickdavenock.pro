@@ -17,7 +17,8 @@ const before = title.slice(0, last).split(/(\S+\u00a0\S+)/);
 <section id={id} aria-labelledby={`${id}-title`}>
   <div class:list={["wrap", { wide }]}>
     <div class="head">
-      <h2 id={`${id}-title`}>
+      {/* WebKit drops the space beside a part that doesn't wrap, and VoiceOver would read "jobs.I". */}
+      <h2 id={`${id}-title`} aria-label={title.replace("\u00a0", " ")}>
         {before.map((part, i) => (i % 2 ? <span class="together">{part.replace("\u00a0", " ")}</span> : part))}<span
           class="end"
           >{title.slice(last)}<span class="stop" aria-hidden="true" data-stop

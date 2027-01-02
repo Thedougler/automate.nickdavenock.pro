@@ -65,14 +65,17 @@ const invalid = (field: string) =>
     <label for="c-website">Leave this empty</label>
     <input id="c-website" name="website" tabindex="-1" autocomplete="off" />
   </div>
-  <div class="submit">
-    <button class="button" type="submit">Send message</button>
-    {!template && <div>
-      <p role="status" data-status />
-      <p data-other-way hidden>You can also email me at <a href={`mailto:${email}`}>{email}</a>.</p>
-    </div>}
-  </div>
-  <p class="note">Your message goes to my phone. This site doesn't keep a copy.</p>
+  <button class="button" type="submit">Send message</button>
+  {!template && (
+    <>
+      <div>
+        <p role="status" data-status />
+        <p data-other-way hidden>You can also email me at <a href={`mailto:${email}`}>{email}</a>.</p>
+      </div>
+      {/* Takes the place of the form, and the focus. A line that moved there would count as a layout shift. */}
+      <p class="confirmation" tabindex="-1" data-confirmation hidden />
+    </>
+  )}
 </form>
 
 <style>
@@ -100,8 +103,10 @@ const invalid = (field: string) =>
     width: 100%;
     min-width: 0;
   }
-  :is(input, textarea):hover {
-    border-color: var(--ink);
+  @media (hover: hover) {
+    :is(input, textarea):hover {
+      border-color: var(--ink);
+    }
   }
   input:focus-visible,
   textarea:focus-visible {
@@ -124,8 +129,7 @@ const invalid = (field: string) =>
     border: 2px solid var(--danger);
     padding: calc(0.75em - 1px) calc(0.9em - 1px); /* the thicker edge doesn't move the text */
   }
-  .problem,
-  .note {
+  .problem {
     font-size: var(--step--1);
   }
   .problem,
@@ -135,9 +139,6 @@ const invalid = (field: string) =>
   .problem:empty {
     display: none;
   }
-  .note {
-    color: var(--muted);
-  }
   .trap {
     position: absolute;
     left: -10000px;
@@ -145,10 +146,18 @@ const invalid = (field: string) =>
     height: 1px;
     overflow: hidden;
   }
-  .submit {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-s) var(--space-m);
+  .button {
+    justify-self: start;
+  }
+  /* Everything else keeps its space, so the page doesn't jump. */
+  [data-sent] > :not(.confirmation) {
+    visibility: hidden;
+  }
+  .confirmation {
+    grid-area: 1 / 1;
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.25;
+    outline: none; /* it has the focus only to be read out */
   }
 </style>

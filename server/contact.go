@@ -33,6 +33,7 @@ import (
 const (
 	contactSent       = "Thanks, your message is on its way."
 	contactFailed     = "Your message didn't send. Please try again in a few minutes."
+	contactProblems   = "Your message isn't sent yet. Check the notes under the fields." // as src/scripts/contact.ts says it
 	contactTooFast    = "Give the form a moment, then send your message again."
 	contactTooMany    = "That's a lot of messages in a short time. Please try again later."
 	contactTooLong    = "Your message is too long to send. Go back and shorten it."
@@ -82,9 +83,6 @@ func newContactRelay(alertmanager string, unsent *template.Template, log *slog.L
 		now:      time.Now,
 	}
 }
-
-// contactFields is the order in which the form asks, and in which problems are named.
-var contactFields = []string{"name", "reach", "job"}
 
 // The classes after \s are the spaces that a script's \s has and Go's lacks.
 var emailAddress = regexp.MustCompile(`^[^\s\v\p{Z}\x{FEFF}@<>,;]+@([^\s\v\p{Z}\x{FEFF}@.<>,;]+\.)+[^\s\v\p{Z}\x{FEFF}@.<>,;]{2,}$`)
@@ -195,13 +193,7 @@ func (c *contactRelay) accept(r *http.Request, in contactInput) contactAnswer {
 	}
 	in.tidy()
 	if problems := in.validate(); len(problems) > 0 {
-		var all []string
-		for _, field := range contactFields {
-			if p := problems[field]; p != "" {
-				all = append(all, p)
-			}
-		}
-		return contactAnswer{http.StatusUnprocessableEntity, "invalid", strings.Join(all, " "), problems}
+		return contactAnswer{http.StatusUnprocessableEntity, "invalid", contactProblems, problems}
 	}
 	if !c.limiter.allow(clientIP(r), c.now()) {
 		return contactAnswer{http.StatusTooManyRequests, "rate_limited", contactTooMany, nil}

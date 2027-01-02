@@ -11,8 +11,8 @@ import Base from "../layouts/Base.astro";
   <link slot="head" rel="canonical" href={new URL("/pricing/", Astro.site)} />
   <main class="wrap">
     <h1>What it costs</h1>
-    <p>The first visit and the written answer are free.</p>
-    <p>After that it's {rate}, up to a cap you agree to in writing.</p>
+    <p class="price">The first visit and the written answer are free.</p>
+    <p class="price">After that it's {rate}, up to a cap you agree to in writing.</p>
     <p>There's no travel charge in {townList}. You buy any equipment and software yourself, at cost.</p>
     <p>If something I set up breaks because I got it wrong, I fix it free.</p>
     <a class="button" href="/#contact">Book a free visit</a>
@@ -23,12 +23,11 @@ import Base from "../layouts/Base.astro";
 <style>
   main {
     display: grid;
-    gap: var(--space-s);
+    gap: var(--space-m);
     justify-items: start;
     padding-block: var(--space-xl);
   }
   h1 {
-    margin-bottom: var(--space-s);
     font-size: var(--step-3);
     letter-spacing: -0.03em;
   }
@@ -36,8 +35,16 @@ import Base from "../layouts/Base.astro";
     max-width: 52ch;
     font-size: var(--step-1);
     line-height: 1.5;
+    color: var(--muted);
+  }
+  .price {
+    max-width: 36ch;
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ink);
   }
   .button {
-    margin-top: var(--space-m);
+    margin-top: var(--space-s);
   }
 </style>

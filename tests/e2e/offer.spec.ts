@@ -39,7 +39,7 @@ const SECTIONS: [heading: string, copy: string[]][] = [
       "It runs in your accounts and tells you if it ever stops. If I got it wrong, I fix it free.",
     ],
   ],
-  ["Book a free visit", [`I'll get back to you ${replyTime}.`, `You can also email ${email}.`]],
+  ["Book a free visit", [`You can also email ${email}.`, `I'll get back to you ${replyTime}.`]],
 ];
 
 test.describe("without JavaScript", () => {
@@ -60,6 +60,16 @@ test.describe("without JavaScript", () => {
       }
     }
   });
+});
+
+test("outside the sorter, the home page shows at most 300 words, the form included", async ({ page }) => {
+  await page.goto("/");
+  const words = await page.locator("main").evaluate((main: HTMLElement) => {
+    for (const sorter of main.querySelectorAll(".jobs, .machine, .answer, .trap")) sorter.remove();
+    return main.innerText.split(/\s+/).filter((word) => /[\p{L}\d]/u.test(word)).length;
+  });
+  expect(words).toBeGreaterThan(200);
+  expect(words).toBeLessThanOrEqual(300);
 });
 
 test("the home page names no price, and leads to the page that has it", async ({ page }) => {
