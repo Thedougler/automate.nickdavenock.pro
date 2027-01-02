@@ -1,12 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
-import BookAction from "../components/BookAction.astro";
 import Contact from "../components/Contact.astro";
 import Hero from "../components/Hero.astro";
 import OwnSystems from "../components/OwnSystems.astro";
-import Section from "../components/Section.astro";
 import Steps from "../components/Steps.astro";
-import { description, layers, offer, openingExample, promise, rate, title, townList } from "../data/site";
+import { description, layers, offer, openingExample, promise, title } from "../data/site";
 
 const canonical = new URL("/", Astro.site);
 ---
@@ -32,30 +30,6 @@ const canonical = new URL("/", Astro.site);
     <Hero />
     <OwnSystems />
     <Steps />
-    <Section id="cost" title="What it costs">
-      <div class="prose">
-        <p>The first visit and the written answer are free.</p>
-        <p>After that it's {rate}, up to the cap we agreed, with no travel charge in {townList}.</p>
-        <p>Anything you need to buy, you buy yourself, at cost.</p>
-        <p>
-          I stand by my work. If something I set up breaks because I got it wrong, I fix it free. I'm not responsible
-          for work somebody else does, even if I recommended it.
-        </p>
-      </div>
-      <BookAction />
-    </Section>
-    <Section id="nick" title="Who you'd be working with">
-      <div class="prose">
-        <p>
-          I love solving problems more than anything else. Getting jobs to look after themselves is a skill I've honed
-          all my life.
-        </p>
-        <p>
-          I build and run my own automated systems, some of them with AI agents. I take a few clients at a time, part
-          time.
-        </p>
-      </div>
-    </Section>
     <Contact />
   </main>
 </Base>
@@ -64,13 +38,3 @@ const canonical = new URL("/", Astro.site);
   import { startRum } from "../scripts/rum";
   startRum();
 </script>
-
-<style>
-  .prose {
-    display: grid;
-    gap: var(--space-s);
-    max-width: 52ch;
-    font-size: var(--step-1);
-    line-height: 1.5;
-  }
-</style>

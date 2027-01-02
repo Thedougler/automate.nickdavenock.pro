@@ -19,6 +19,9 @@ const { id, title, wide = false } = Astro.props;
 </section>
 
 <style>
+  h2 {
+    padding-right: 0.5em; /* room after the last word for a coin of half the height of the letters */
+  }
   section {
     padding-block: var(--space-xl);
     scroll-margin-top: var(--space-l); /* what a link to the section leaves above its heading */

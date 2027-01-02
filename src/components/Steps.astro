@@ -3,11 +3,12 @@ import { steps } from "../data/site";
 import Section from "./Section.astro";
 ---
 
-<Section id="how-it-works" title="How it works">
+<Section id="steps" title="You know what it costs before I start">
   <ol role="list">
-    {steps.map(({ title, text }) => <li>
+    {steps.map(({ title, text, link }) => <li>
       <h3>{title}</h3>
       <p>{text}</p>
+      {link && <a class="tap" href={link.href}>{link.text}</a>}
     </li>)}
   </ol>
 </Section>
@@ -40,5 +41,10 @@ import Section from "./Section.astro";
     grid-column: 2;
     max-width: 60ch;
     margin-top: var(--space-xs);
+  }
+  a {
+    grid-column: 2;
+    justify-self: start;
+    font-weight: 600;
   }
 </style>

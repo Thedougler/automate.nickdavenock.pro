@@ -6,10 +6,8 @@ export const towns = ["Courtenay", "Comox", "Cumberland"];
 export const email = "automate@nickdavenock.pro";
 export const replyTime = "within one working day";
 
-// "A, B and C": British English has no comma before "and".
-export const townList = new Intl.ListFormat("en-GB").format(towns);
-// "A, B or C".
-const eitherTown = new Intl.ListFormat("en-GB", { type: "disjunction" }).format(towns);
+// "A, B and C".
+export const townList = new Intl.ListFormat("en-CA").format(towns);
 
 // It suits a visitor who left only a phone number too.
 export const reply = `I'll get back to you ${replyTime}.`;
@@ -26,7 +24,7 @@ export const title = `AI and automation consultant, ${towns[0]} and ${region}`;
 export const description = `I help small businesses in ${region} get repetitive jobs to look after themselves. I work in ${townList}. The first visit is free.`;
 
 // The layers, from the simplest up, and then what remains when none of them can do the job.
-export const layers = ["Change the setup", "A device", "A setting", "Software", "AI", "None of them"];
+export const layers = ["Change the setup", "A device", "A setting", "Software", "AI", "None of them"] as const;
 
 // Jobs, each with a line for every layer up to the one that fits: why the earlier ones fall short, and last why this one
 // works. They show how Nick thinks, and none describes a client.
@@ -81,38 +79,39 @@ export const openingExample = examples[3];
 // Nick's own systems, as proof of what he can do. He chose these five and their order. PRODUCT.md, "Own systems", has the
 // limit of each claim.
 export const ownSystems = [
-  { job: "Get your message to me", setUp: "The form on this page reaches my phone", ai: false },
+  { job: "Get your message to me", answer: "The form below reaches my phone.", layer: "Software" },
   {
     job: "Restart a frozen server",
-    setUp: "Most of mine restart themselves. If one stays down, its work moves to another",
-    ai: false,
+    answer: "Most restart themselves. If one stays down, its work moves to another.",
+    layer: "Software",
   },
   {
     job: "Undo a bad update",
-    setUp: "Where an app allows it, a new version is tried first. If it fails, the old one stays",
-    ai: false,
+    answer: "Where an app allows it, a new version is tried first. If it fails, the old one stays.",
+    layer: "Software",
   },
-  { job: "Write and test software", setUp: "AI agents do the work. Fixed rules decide what ships", ai: true },
+  { job: "Write and test software", answer: "AI does the work. Fixed rules decide what ships.", layer: "AI" },
   {
     job: "Spot a cat at the food dish",
-    setUp: "A camera recognises the cat, saves a clip, and the house can comment on it aloud",
-    ai: true,
+    answer: "AI recognizes the cat, saves a clip, and can comment aloud.",
+    layer: "AI",
   },
-];
+] satisfies { job: string; answer: string; layer: (typeof layers)[number] }[];
 
-// What happens from the free visit on, in order.
-export const steps = [
-  {
-    title: "A free visit",
-    text: `I come to you in ${eitherTown}, or we talk by phone. We go through up to three jobs.`,
-  },
+// What happens from the free visit on, in order. Only the price page names the rate.
+export const steps: { title: string; text: string; link?: { text: string; href: string } }[] = [
+  { title: "A free visit", text: "I come to you, or we talk by phone. Bring up to three jobs." },
   {
     title: "A written answer",
-    text: "One page: the cheapest thing that will work and last, what to leave alone, and why. It's yours, whoever you hire.",
+    text: "One page: the simplest thing that will last, and what to leave alone. It's free, and yours to keep.",
   },
-  { title: "You choose", text: "I give you a written estimate with a cap before any paid work starts." },
   {
-    title: "You own it, and forget it",
-    text: "It runs in your accounts and tells you if it ever stops. You get instructions your staff can follow.",
+    title: "A price with a cap",
+    text: "You agree to it in writing. No travel charge. You buy equipment and software at cost.",
+    link: { text: "My rate", href: "/pricing/" },
+  },
+  {
+    title: "A job you can forget",
+    text: "It runs in your accounts and tells you if it ever stops. If I got it wrong, I fix it free.",
   },
 ];

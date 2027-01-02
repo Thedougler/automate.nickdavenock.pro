@@ -46,9 +46,9 @@ test("a shared link has a preview that states the offer, with an image that the 
 });
 
 test("only the home page has a preview", async ({ page }) => {
-  for (const path of ["/sent/", "/no-such-page"]) {
+  for (const path of ["/pricing/", "/sent/", "/no-such-page"]) {
     await page.goto(path);
-    await expect(page.locator("[property^='og:'], link[rel=canonical]")).toHaveCount(0);
+    await expect(page.locator("[property^='og:']")).toHaveCount(0);
   }
 });
 

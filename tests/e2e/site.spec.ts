@@ -1,17 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
-import { email, rate, towns } from "../../src/data/site";
+import { email, towns } from "../../src/data/site";
 import { expectAccessible, expectNoSidewaysScrolling } from "./checks";
 
-const PAGES = ["/", "/sent/", "/no-such-page"];
+const PAGES = ["/", "/pricing/", "/sent/", "/no-such-page"];
 
 const action = (page: Page) =>
   page
     .getByRole("region", { name: "Never think about that job again" })
     .getByRole("link", { name: "Book a free visit" });
 
-test("the first screen says what Nick does, where and what it costs, with no error in the browser", async ({
-  page,
-}) => {
+test("the first screen says what Nick does and where, with no error in the browser", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
@@ -26,16 +24,15 @@ test("the first screen says what Nick does, where and what it costs, with no err
       { exact: true },
     ),
   ).toBeVisible();
-  await expect(page.getByText(`Then ${rate}, up to a cap you agree to first.`, { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("on a phone the heading, the action and the rate show without scrolling", async ({ page }) => {
+test("on a phone the heading, the action and the way to the price show without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   await expect(action(page)).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText(`Then ${rate}`)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "What it costs" })).toBeInViewport({ ratio: 1 });
 });
 
 test("on a phone the jobs and all the layers fit on one screen together", async ({ page }) => {

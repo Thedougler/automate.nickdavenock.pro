@@ -5,8 +5,8 @@ import Section from "./Section.astro";
 ---
 
 <Section id="contact" title="Book a free visit">
-  <p slot="intro">Send me a message here, or email me at <a class="tap" href={`mailto:${email}`}>{email}</a></p>
   <p slot="intro" data-reply>{reply}</p>
+  <p slot="intro">You can also email <a class="tap" href={`mailto:${email}`}>{email}</a>.</p>
   <ContactForm />
 </Section>
 

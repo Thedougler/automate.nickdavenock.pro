@@ -1,6 +1,6 @@
 # automate.nickdavenock.pro
 
-A one-page site for owners of small businesses in Courtenay, Comox and Cumberland. It says in plain words what Nick can
+A site of one page, and another with the price, for owners of small businesses in Courtenay, Comox and Cumberland. It says in plain words what Nick can
 automate for them and what it costs, and they book a free first visit from it.
 
 It has worked when an owner sends a message from the form, sees that it was sent, and Nick's phone shows it.

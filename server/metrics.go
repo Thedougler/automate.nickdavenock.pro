@@ -64,7 +64,7 @@ func (s *statusRecorder) WriteHeader(code int) { s.code = code; s.ResponseWriter
 // routeGroup keeps the number of label values fixed: whatever paths scanners ask for are "other".
 func routeGroup(path string) string {
 	switch {
-	case path == "/" || path == "/index.html":
+	case path == "/" || path == "/index.html" || path == "/pricing/":
 		return "page"
 	case strings.HasPrefix(path, "/_astro/"):
 		return "asset"

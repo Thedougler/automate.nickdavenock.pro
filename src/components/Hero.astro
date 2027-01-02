@@ -1,7 +1,6 @@
 ---
-import BookAction from "./BookAction.astro";
 import Sorter from "./Sorter.astro";
-import { offer, promise, rate } from "../data/site";
+import { offer, promise } from "../data/site";
 ---
 
 <!-- The first screen. On a phone everything a visitor needs comes before the sorter. -->
@@ -10,7 +9,10 @@ import { offer, promise, rate } from "../data/site";
     <div class="offer">
       <h1 id="hero-title">{promise}</h1>
       <p>{offer}</p>
-      <BookAction note={`Then ${rate}, up to a cap you agree to first.`} />
+      <div class="action">
+        <a class="button" href="#contact">Book a free visit</a>
+        <a class="tap" href="/pricing/">What it costs</a>
+      </div>
     </div>
     <Sorter />
   </div>
@@ -37,6 +39,16 @@ import { offer, promise, rate } from "../data/site";
     font-size: var(--step-1);
     line-height: 1.45;
     color: var(--muted);
+  }
+  .action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-s) var(--space-m);
+    margin-top: var(--space-m);
+  }
+  .action .tap {
+    font-weight: 600;
   }
   /* The jobs beside the layers. */
   @media (min-width: 45rem) {
